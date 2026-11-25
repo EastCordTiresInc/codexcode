@@ -250,6 +250,9 @@ async function updateOrder(supabaseAdmin, order, fields) {
 }
 
 async function markReady(supabaseAdmin, order, { resend = false } = {}) {
+  if (order.tireKind === 'Used') {
+    return json(409, { message: 'Used tires are already at the shop, so no arrival email is sent.' });
+  }
   if (String(order.payment_status || '') !== 'paid') {
     return json(409, { message: 'Only paid orders can be marked ready.' });
   }

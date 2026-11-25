@@ -53,7 +53,13 @@ function nextStepCopy(customer, demo) {
   if (demo) return 'This is a demo receipt. No real card was charged.';
   const booked = customer?.installation;
   if (customer?.fulfillment === 'Installation' && booked?.date && booked?.time) {
-    return `Your installation at the EastCord shop is set for ${booked.date}, ${booked.time}. We will email you when the tires arrive.`;
+    if (booked.location === 'mobile') {
+      const place = [booked.address, booked.city].filter(Boolean).join(', ');
+      return place
+        ? `Your mobile installation is set for ${booked.date}, ${booked.time} at ${place}.`
+        : `Your mobile installation is set for ${booked.date}, ${booked.time}.`;
+    }
+    return `Your installation at the EastCord shop is set for ${booked.date}, ${booked.time}.`;
   }
   if (customer?.fulfillment === 'Installation') {
     return 'We will email you when the tires arrive for installation at 600 Harrop Drive in Milton.';
@@ -124,6 +130,10 @@ function buildUsedTireShopEmail({ to, order, items, websiteUpdates = [] }) {
     { label: 'Stock', value: stockLines.join('; ') },
     { label: 'Order', value: order?.id || '' },
     ...(installation ? [
+      { label: 'Install at', value: installation.location === 'mobile' ? 'Mobile service' : 'EastCord shop' },
+      { label: 'Address', value: installation.location === 'mobile'
+        ? [installation.address, installation.city, installation.postal].filter(Boolean).join(', ')
+        : '600 Harrop Drive, Milton' },
       { label: 'License plate', value: installation.plate },
       { label: 'Appointment', value: `${installation.date} ${installation.time}` },
     ] : []),

@@ -132,9 +132,22 @@
     return order.fulfillment_preference === 'Installation' ? 'Installation' : 'Pickup';
   }
 
+  function fulfillmentLabel(order) {
+    const installation = (Array.isArray(order.items) ? order.items : []).find((item) => item?.installation)?.installation;
+    if (fulfillmentOf(order) !== 'Installation') return 'Pickup';
+    if (installation?.location === 'mobile') return 'Mobile installation';
+    if (installation?.location === 'shop' || order.tireKind === 'Used') return 'Shop installation';
+    return 'Installation';
+  }
+
+  function isUsedOrder(order) {
+    return order.tireKind === 'Used';
+  }
+
   function statusBucket(order) {
     const status = String(order.fulfillment_status || '').toLowerCase();
     if (status === 'picked_up' || status === 'completed') return 'picked_up';
+    if (isUsedOrder(order)) return 'ready';
     if (status === 'ready_for_pickup' || status === 'arrived' || order.pickup_ready_emailed_at) return 'ready';
     return 'waiting';
   }
@@ -143,6 +156,7 @@
     const bucket = statusBucket(order);
     if (bucket === 'picked_up') return 'Picked up';
     if (bucket === 'ready') {
+      if (isUsedOrder(order)) return 'At the shop';
       return fulfillmentOf(order) === 'Installation' ? 'Tires arrived' : 'Ready for pickup';
     }
     return 'Waiting for tires';
@@ -208,19 +222,19 @@
       const detailsPending = /tire details were not copied/i.test(String(order.notes || ''))
         || (Array.isArray(order.items) && order.items.length > 0 && order.items.every((item) => item?.detailsPending));
       const bucket = statusBucket(order);
-      const fulfillment = fulfillmentOf(order);
-      const readyLabel = fulfillment === 'Installation'
-        ? 'Tires arrived — email customer'
-        : 'Tires arrived — email customer';
+      const used = isUsedOrder(order);
+      const arrivalButton = used
+        ? ''
+        : bucket === 'waiting'
+          ? '<button class="button button-primary" type="button" data-action="markReady">Tires arrived — email customer</button>'
+          : '<button class="button button-secondary" type="button" data-action="resendReady">Send again</button>';
       const actions = bucket === 'picked_up'
         ? ''
         : `
           <div class="admin-manage-block">
-            <p class="admin-manage-label">Customer email</p>
+            ${used ? '' : '<p class="admin-manage-label">Customer email</p>'}
             <div class="admin-manage-actions">
-              ${bucket === 'waiting'
-                ? `<button class="button button-primary" type="button" data-action="markReady">${readyLabel}</button>`
-                : `<button class="button button-secondary" type="button" data-action="resendReady">Send again</button>`}
+              ${arrivalButton}
               <button class="button button-secondary" type="button" data-action="markPickedUp">Mark picked up</button>
             </div>
           </div>
@@ -230,7 +244,7 @@
           <div class="admin-appointment-top">
             <div>
               <p class="admin-appointment-time">${escapeHtml(order.customer_name || 'Customer')}</p>
-              <p class="admin-appointment-service">${order.tireKind === 'Used' ? 'Used tires' : 'New tires'} · ${escapeHtml(fulfillment)} · Paid ${escapeHtml(formatDate(order.paid_at || order.created_at) || 'date unknown')}</p>
+              <p class="admin-appointment-service">${order.tireKind === 'Used' ? 'Used tires' : 'New tires'} · ${escapeHtml(fulfillmentLabel(order))} · Paid ${escapeHtml(formatDate(order.paid_at || order.created_at) || 'date unknown')}</p>
             </div>
             <div class="admin-badges">
               ${order.isMock ? '<span class="admin-badge is-sample">Sample</span>' : ''}

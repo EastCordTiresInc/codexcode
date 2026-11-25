@@ -114,13 +114,18 @@ function installQuote(items) {
   return { ok: true, lines, subtotal, hst, total: roundMoney(subtotal + hst), qty: lines.reduce((sum, line) => sum + line.qty, 0) };
 }
 
+const MOBILE_SERVICE_CITIES = ['Milton', 'Oakville', 'Brampton', 'Mississauga'];
+const MOBILE_POSTAL_CODE = /^[A-Z]\d[A-Z]\s?\d[A-Z]\d$/i;
+const SHOP_INSTALL_ADDRESS = '600 Harrop Drive, Milton, Ontario';
+
 function readInstallation(payload) {
   const installation = payload?.installation || {};
+  const location = installation.location === 'mobile' ? 'mobile' : installation.location === 'shop' ? 'shop' : '';
   const plate = String(installation.plate || '').trim().toUpperCase();
   const date = String(installation.date || '').trim();
   const time = String(installation.time || '').trim();
   const tomorrow = torontoDate(1);
-  if (installation.location !== 'shop') return { ok: false, message: 'Choose the EastCord shop before ordering installation.' };
+  if (!location) return { ok: false, message: 'Choose mobile service or the EastCord shop before ordering installation.' };
   if (plate.length < 2) return { ok: false, message: 'Enter the license plate for this installation.' };
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < tomorrow) {
     return { ok: false, message: 'Choose an appointment date and time before payment.' };
@@ -130,7 +135,30 @@ function readInstallation(payload) {
   if (!INSTALL_TIME_WINDOWS.includes(time) || tooEarly) {
     return { ok: false, message: 'The first installation day starts at 1:00 PM. Choose a later time.' };
   }
-  return { ok: true, plate, date, time, contact: installation.contact === 'phone' ? 'phone' : 'email' };
+  let address = SHOP_INSTALL_ADDRESS;
+  let city = 'Milton';
+  let postal = '';
+  if (location === 'mobile') {
+    address = String(installation.address || '').trim();
+    city = String(installation.city || '').trim();
+    postal = String(installation.postal || '').trim().toUpperCase();
+    if (address.length < 5) return { ok: false, message: 'Enter the address for mobile service.' };
+    if (!MOBILE_SERVICE_CITIES.includes(city)) {
+      return { ok: false, message: 'EastCord mobile tire service is currently available in Milton, Oakville, Brampton, and Mississauga only.' };
+    }
+    if (!MOBILE_POSTAL_CODE.test(postal)) return { ok: false, message: 'Enter a postal code for mobile service.' };
+  }
+  return {
+    ok: true,
+    location,
+    plate,
+    date,
+    time,
+    contact: installation.contact === 'phone' ? 'phone' : 'email',
+    address,
+    city,
+    postal,
+  };
 }
 
 async function insertInstallBooking(supabaseAdmin, row) {
@@ -148,6 +176,22 @@ async function insertInstallBooking(supabaseAdmin, row) {
     return '';
   }
   return '';
+}
+
+async function insertUsedTireInstallation(supabaseAdmin, row) {
+  const payload = { ...row };
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    const { error } = await supabaseAdmin.from('used_tire_installations').insert(payload);
+    if (!error) return true;
+    const missing = String(error.message || '').match(/Could not find the '([^']+)' column/i)?.[1];
+    if (missing && missing in payload) {
+      delete payload[missing];
+      continue;
+    }
+    console.error('[EastCord used tires] Installation record could not be saved.', error.message || error);
+    return false;
+  }
+  return false;
 }
 
 async function insertUsedTireOrder(supabaseAdmin, row) {
@@ -279,7 +323,8 @@ exports.handler = async (event) => {
       id: 'used-tire-install',
       preferred_date: installation.date,
       preferred_time_window: installation.time,
-      install_location: 'shop',
+      install_location: installation.location,
+      city: installation.location === 'shop' ? 'EastCord shop' : installation.city,
     });
     if (taken) return json(409, { message: SLOT_TAKEN_MESSAGE });
   }
@@ -301,7 +346,10 @@ exports.handler = async (event) => {
         plate: installation.plate,
         date: installation.date,
         time: installation.time,
-        location: 'shop',
+        location: installation.location,
+        address: installation.address,
+        city: installation.city,
+        postal: installation.postal,
       },
     })), [{
       brand: 'HST (13%) on off-rim swap',
@@ -366,11 +414,12 @@ exports.handler = async (event) => {
       tire_size: install.lines.flatMap((line) => line.sizes).join(', '),
       tires_already_on_rims: '',
       number_of_tires: install.qty,
-      full_service_address: '600 Harrop Drive, Milton, Ontario',
-      city: 'Milton',
-      postal_code: '',
+      full_service_address: installation.address,
+      city: installation.location === 'shop' ? 'EastCord shop' : installation.city,
+      postal_code: installation.postal,
       parking_access_notes: '',
-      install_location: 'shop',
+      install_location: installation.location,
+      used_tire_order_id: order.id,
       additional_notes: `Linked used tire order ${order.id}`,
       linked_tires: preparedItems.map((item) => ({
         inventoryId: item.inventoryId,
@@ -383,6 +432,21 @@ exports.handler = async (event) => {
       payment_status: 'pending_checkout',
       updated_at: new Date().toISOString(),
     });
+    await insertUsedTireInstallation(supabaseAdmin, {
+      used_tire_order_id: order.id,
+      appointment_id: appointmentId || null,
+      install_location: installation.location,
+      vehicle_plate_number: installation.plate,
+      preferred_date: installation.date,
+      preferred_time_window: installation.time,
+      full_service_address: installation.address,
+      city: installation.city,
+      postal_code: installation.postal,
+      service_subtotal: install.subtotal,
+      hst_amount: install.hst,
+      total_with_hst: install.total,
+      updated_at: new Date().toISOString(),
+    });
   }
 
   const siteUrl = getSiteUrl(event);
@@ -392,8 +456,11 @@ exports.handler = async (event) => {
     return json(400, { message: 'A selected tire does not have a price that Stripe can charge.' });
   }
   const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
+  const installPlace = installation?.location === 'mobile'
+    ? `${installation.address}, ${installation.city} ${installation.postal}`
+    : 'EastCord shop, 600 Harrop Drive, Milton';
   const installDescription = install
-    ? `License plate ${installation.plate}. Appointment ${installation.date} ${installation.time}. EastCord shop, 600 Harrop Drive, Milton.`
+    ? `License plate ${installation.plate}. Appointment ${installation.date} ${installation.time}. ${installPlace}.`
     : '';
 
   try {

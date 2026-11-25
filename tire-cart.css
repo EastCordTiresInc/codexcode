@@ -646,8 +646,27 @@
 .tire-reservation-panel .new-tire-customer[hidden],
 .tire-reservation-panel .new-tire-shop-booking[hidden],
 .tire-reservation-panel .new-tire-shop-details[hidden],
-.tire-reservation-panel .new-tire-time-list[hidden] {
+.tire-reservation-panel .new-tire-time-list[hidden],
+.tire-reservation-panel .new-tire-mobile-fields[hidden] {
   display: none;
+}
+
+.tire-reservation-panel .new-tire-mobile-fields {
+  display: grid;
+  gap: 12px;
+}
+
+.tire-reservation-panel .new-tire-mobile-place {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+  gap: 10px;
+}
+
+.tire-reservation-panel .new-tire-mobile-note {
+  margin: 0;
+  color: #5b616b;
+  font-size: 0.82rem;
+  line-height: 1.4;
 }
 
 .tire-reservation-panel .new-tire-location-menu,
@@ -1039,6 +1058,7 @@
 }
 
 @media (max-width: 760px) {
+  .tire-reservation-panel .new-tire-mobile-place,
   .tire-reservation-panel .new-tire-shop-compare,
   .tire-reservation-panel .new-tire-shop-compare:has(.new-tire-selected[hidden]) {
     grid-template-columns: minmax(0, 1fr);

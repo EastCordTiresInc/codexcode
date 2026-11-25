@@ -7,7 +7,7 @@
     <meta name="robots" content="noindex" />
     <title>Tire Cart Unavailable | EastCord Tires</title>
     <link rel="stylesheet" href="styles.css?v=8" />
-    <link rel="stylesheet" href="tire-cart.css?v=23" />
+    <link rel="stylesheet" href="tire-cart.css?v=24" />
     <link rel="stylesheet" href="/footer-section.css?v=5" />
   </head>
   <body class="tire-cart-page">
@@ -113,9 +113,9 @@
                 <fieldset class="new-tire-location-menu">
                   <legend>Where should we install?</legend>
                   <div class="new-tire-location-options">
-                    <button type="button" class="new-tire-location-option" data-install-location-option="mobile" aria-pressed="false" aria-disabled="true" disabled>
+                    <button type="button" class="new-tire-location-option" data-install-location-option="mobile" aria-pressed="false">
                       <strong>Mobile Service</strong>
-                      <span>Coming soon</span>
+                      <span>Milton, Oakville, Brampton, and Mississauga</span>
                     </button>
                     <button type="button" class="new-tire-location-option" data-install-location-option="shop" aria-pressed="false">
                       <strong>EastCord shop</strong>
@@ -158,6 +158,29 @@
                   <span>License plate</span>
                   <input name="Vehicle Plate Number" type="text" placeholder="ABCD 123" autocomplete="off" data-install-plate />
                 </label>
+                <div class="new-tire-mobile-fields" data-mobile-install-fields hidden>
+                  <label class="new-tire-customer-field">
+                    <span>Service address</span>
+                    <input name="Full Service Address" type="text" autocomplete="street-address" data-install-address />
+                  </label>
+                  <div class="new-tire-mobile-place">
+                    <label class="new-tire-customer-field">
+                      <span>City</span>
+                      <select name="City" data-install-city autocomplete="address-level2">
+                        <option value="">Select city</option>
+                        <option value="Milton">Milton</option>
+                        <option value="Oakville">Oakville</option>
+                        <option value="Brampton">Brampton</option>
+                        <option value="Mississauga">Mississauga</option>
+                      </select>
+                    </label>
+                    <label class="new-tire-customer-field">
+                      <span>Postal code</span>
+                      <input name="Postal Code" type="text" autocomplete="postal-code" data-install-postal />
+                    </label>
+                  </div>
+                  <p class="new-tire-mobile-note">Mobile service is available in Milton, Oakville, Brampton, and Mississauga.</p>
+                </div>
                 <label class="new-tire-customer-field">
                   <span>Appointment date</span>
                   <input name="Preferred Date" type="date" data-install-date />
@@ -266,7 +289,7 @@
           services.src = 'appointment-services.js?v=5';
           services.onload = function () {
             var cart = document.createElement('script');
-            cart.src = 'tire-cart.js?v=16';
+            cart.src = 'tire-cart.js?v=17';
             document.body.appendChild(cart);
           };
           document.body.appendChild(services);

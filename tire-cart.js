@@ -2,6 +2,8 @@ const USED_TIRE_CART_KEY = 'eastcord_used_tire_cart_v1';
 const TIRE_CART_TAX_RATE = 0;
 const INSTALL_TAX_RATE = 0.13;
 const INSTALL_ARRIVAL_START_MINUTES = 13 * 60;
+const MOBILE_SERVICE_CITIES = ['Milton', 'Oakville', 'Brampton', 'Mississauga'];
+const MOBILE_POSTAL_CODE = /^[A-Z]\d[A-Z]\s?\d[A-Z]\d$/i;
 const INSTALL_TIME_WINDOWS = [
   '8:00 AM - 9:00 AM',
   '9:00 AM - 10:00 AM',
@@ -63,8 +65,8 @@ function selectedFulfillment() {
   return selected?.value || '';
 }
 
-function shopInstallSelected() {
-  return selectedFulfillment() === 'Installation' && installLocation === 'shop';
+function installSelected() {
+  return selectedFulfillment() === 'Installation' && (installLocation === 'shop' || installLocation === 'mobile');
 }
 
 function updateTireCheckoutButtonState() {
@@ -72,8 +74,8 @@ function updateTireCheckoutButtonState() {
   if (!button) return;
   const cartReady = Boolean(tireCart.length) && !tireCart.some((item) => item.unavailable);
   const pickup = selectedFulfillment() === 'Pickup';
-  const quote = shopInstallSelected() ? offRimInstallQuote() : null;
-  button.hidden = !(pickup || shopInstallSelected());
+  const quote = installSelected() ? offRimInstallQuote() : null;
+  button.hidden = !(pickup || installSelected());
   button.disabled = !cartReady || (quote && !quote.ok);
   if (!button.dataset.busy) button.textContent = 'ORDER';
 }
@@ -185,7 +187,7 @@ function renderCheckoutSummary() {
   const summary = document.querySelector('.tire-reservation-panel > .new-tire-price-summary dl');
   const installSummary = document.querySelector('[data-install-price-summary]');
   const tires = getCartTotals();
-  if (!shopInstallSelected()) {
+  if (!installSelected()) {
     if (installSummary) installSummary.hidden = true;
     if (!summary) return;
     summary.innerHTML = `
@@ -245,25 +247,28 @@ function syncInstallTimes() {
 
 function syncInstallPanel() {
   const installing = selectedFulfillment() === 'Installation';
-  const showShop = shopInstallSelected();
+  const showBooking = installSelected();
+  const showMobile = installing && installLocation === 'mobile';
   const locationPanel = document.querySelector('[data-install-location-panel]');
   if (locationPanel) locationPanel.hidden = !installing;
   document.querySelectorAll('[data-install-location-option]').forEach((button) => {
     const selected = installing && button.dataset.installLocationOption === installLocation;
     button.classList.toggle('is-selected', selected);
-    if (!button.disabled) button.setAttribute('aria-pressed', selected ? 'true' : 'false');
+    button.setAttribute('aria-pressed', selected ? 'true' : 'false');
   });
   document.querySelector('.tire-reservation-panel')?.classList.toggle('is-installing', installing);
-  document.querySelector('.tire-reservation-panel')?.classList.toggle('is-shop-booking', showShop);
+  document.querySelector('.tire-reservation-panel')?.classList.toggle('is-shop-booking', showBooking);
   const customer = document.querySelector('[data-summary-customer]');
   const booking = document.querySelector('[data-shop-booking]');
+  const mobileFields = document.querySelector('[data-mobile-install-fields]');
   const details = document.querySelector('[data-shop-install-details]');
   const showCustomer = installing || selectedFulfillment() === 'Pickup';
   if (customer) customer.hidden = !showCustomer;
-  if (booking) booking.hidden = !showShop;
-  if (details) details.hidden = !showShop;
+  if (booking) booking.hidden = !showBooking;
+  if (mobileFields) mobileFields.hidden = !showMobile;
+  if (details) details.hidden = !showBooking;
   if (showCustomer && currentProfile) fillCustomerFields(currentProfile);
-  if (showShop) {
+  if (showBooking) {
     syncInstallTimes();
     renderInstallPrice();
   }
@@ -557,15 +562,32 @@ function readInstallCustomer(profile) {
   if (!INSTALL_TIME_WINDOWS.includes(time) || (arrivalDay && start !== null && start < INSTALL_ARRIVAL_START_MINUTES)) {
     return { ok: false, message: 'The first installation day starts at 1:00 PM. Choose a later time.', focus: '[data-install-time-toggle]' };
   }
+  const location = installLocation === 'mobile' ? 'mobile' : 'shop';
+  let address = '600 Harrop Drive, Milton, Ontario';
+  let city = 'Milton';
+  let postal = '';
+  if (location === 'mobile') {
+    address = getFormValue('Full Service Address');
+    city = getFormValue('City');
+    postal = getFormValue('Postal Code').toUpperCase();
+    if (address.length < 5) return { ok: false, message: 'Enter the address for mobile service.', focus: '[data-install-address]' };
+    if (!MOBILE_SERVICE_CITIES.includes(city)) {
+      return { ok: false, message: 'EastCord mobile tire service is currently available in Milton, Oakville, Brampton, and Mississauga only.', focus: '[data-install-city]' };
+    }
+    if (!MOBILE_POSTAL_CODE.test(postal)) return { ok: false, message: 'Enter a postal code for mobile service.', focus: '[data-install-postal]' };
+  }
   return {
     ok: true,
     customer: ready.customer,
     installation: {
-      location: 'shop',
+      location,
       plate,
       date,
       time,
       contact: ready.customer.contact,
+      address,
+      city,
+      postal,
     },
   };
 }
@@ -674,8 +696,8 @@ async function startTireStripeCheckout() {
   let installation = null;
   let ready = readCheckoutCustomer(profile);
   if (selectedFulfillment() === 'Installation') {
-    if (installLocation !== 'shop') {
-      setCartMessage('Choose the EastCord shop before ordering installation.');
+    if (installLocation !== 'shop' && installLocation !== 'mobile') {
+      setCartMessage('Choose mobile service or the EastCord shop before ordering installation.');
       return;
     }
     ready = readInstallCustomer(profile);
@@ -751,7 +773,8 @@ function bindCartEvents() {
 
     const location = event.target.closest('[data-install-location-option]');
     if (location && !location.disabled) {
-      installLocation = location.dataset.installLocationOption === 'shop' ? 'shop' : '';
+      const choice = location.dataset.installLocationOption;
+      installLocation = choice === 'mobile' || choice === 'shop' ? choice : '';
       syncInstallPanel();
       return;
     }

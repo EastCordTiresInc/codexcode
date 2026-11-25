@@ -1,6 +1,27 @@
+const fs = require('fs');
+const path = require('path');
+
 const ADMIN_EMAILS = Object.freeze([
   'info@eastcordtires.ca',
 ]);
+
+function loadLocalProjectEnv() {
+  for (const envFile of [path.join(process.cwd(), '.env'), path.join(process.cwd(), '.netlify', '.env')]) {
+    if (!fs.existsSync(envFile)) continue;
+    fs.readFileSync(envFile, 'utf8').split(/\r?\n/).forEach((line) => {
+      const match = line.match(/^\s*([^#=\s]+)\s*=(.*)$/);
+      if (!match || process.env[match[1]]) return;
+      let value = match[2].trim();
+      if (
+        (value.startsWith('"') && value.endsWith('"'))
+        || (value.startsWith("'") && value.endsWith("'"))
+      ) {
+        value = value.slice(1, -1);
+      }
+      process.env[match[1]] = value.replace(/\\n/g, '\n');
+    });
+  }
+}
 
 function normalizeEmail(value) {
   return String(value || '').trim().toLowerCase();
@@ -16,6 +37,7 @@ function getBearerToken(event) {
 }
 
 function getSupabaseAdmin() {
+  loadLocalProjectEnv();
   const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!supabaseUrl || !serviceRoleKey) return null;
