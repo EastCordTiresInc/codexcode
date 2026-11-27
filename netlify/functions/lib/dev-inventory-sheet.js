@@ -8,9 +8,25 @@ const {
 
 const DEV_TABLE = 'usedtireinventory_dev';
 const DEV_SPREADSHEET_ID = '1OckNV-6TOhdOpq2vMhdprxpOy-w5GIPEEOuu32JIaG8';
+const LOCAL_WEBSITE_SHEET_ID = '1vszBv7qg609x_qmod7fb92KeRGH_0tJ6vZp7wWiQwf8';
 
 function devSpreadsheetId() {
   return String(process.env.GOOGLE_SHEETS_DEV_ID || DEV_SPREADSHEET_ID).trim();
+}
+
+function isLocalWebsiteSheet() {
+  loadProjectEnv();
+  return devSpreadsheetId() === LOCAL_WEBSITE_SHEET_ID;
+}
+
+function splitWebsiteId(id) {
+  const value = String(id || '').trim();
+  const dash = value.lastIndexOf('-');
+  if (dash <= 0) return null;
+  const sheetRow = Number(value.slice(dash + 1));
+  const sheetTab = value.slice(0, dash);
+  if (!sheetTab || !Number.isInteger(sheetRow) || sheetRow < 2) return null;
+  return { sheetTab, sheetRow };
 }
 
 function normalizeHeader(value) {
@@ -155,6 +171,21 @@ async function readTab(accessToken, title) {
   return payload.values || [];
 }
 
+function websiteRowIsComplete(headers, row) {
+  const required = [
+    headerIndex(headers, 'size'),
+    headerIndex(headers, 'brand'),
+    headerIndex(headers, 'model'),
+    headerIndex(headers, 'treadpattern', 'season'),
+    headerIndex(headers, 'dot'),
+    quantityColumnIndex(headers),
+    headerIndex(headers, 'price'),
+    headerIndex(headers, 'link', 'drivelink'),
+    headerIndex(headers, 'rim'),
+  ];
+  return required.every((index) => index >= 0 && cell(row, index));
+}
+
 function parseTab(title, values) {
   if (!values.length) return [];
   const headers = values[0].map((header) => String(header || '').trim());
@@ -209,6 +240,7 @@ function parseTab(title, values) {
       wheel_size: parsedSize?.rim || (rimSize ? String(rimSize) : null),
       size_label: parsedSize?.label || tireSize,
       is_flotation: Boolean(parsedSize?.isFlotation),
+      complete: websiteRowIsComplete(headers, row),
       updated_at: new Date().toISOString(),
     });
   });
@@ -270,7 +302,7 @@ async function upsertDevInventoryRows(rows) {
   }
 }
 
-async function updateDevSheetStock({ sheetTab, sheetRow, nextStock }) {
+async function updateDevSheetRow({ sheetTab, sheetRow, currentStock, sellingPrice }) {
   if (!sheetTab || !sheetRow) {
     return { ok: false, skipped: true, reason: 'This development row has no sheet cell.' };
   }
@@ -278,23 +310,44 @@ async function updateDevSheetStock({ sheetTab, sheetRow, nextStock }) {
   const accessToken = await getGoogleAccessToken(config);
   const headerValues = await readTab(accessToken, sheetTab);
   const headers = headerValues[0] || [];
-  const quantityIndex = quantityColumnIndex(headers);
-  const setIndex = setColumnIndex(headers);
-  const stockIndex = quantityIndex >= 0 ? quantityIndex : setIndex;
-  if (stockIndex < 0) {
-    return { ok: false, skipped: true, reason: `Tab ${sheetTab} has no Quantity column.` };
-  }
-  const next = Math.max(0, Number(nextStock) || 0);
-  const data = [{
-    range: `${quoteTitle(sheetTab)}!${columnLetter(stockIndex)}${sheetRow}`,
-    values: [[next]],
-  }];
-  if (quantityIndex >= 0 && setIndex >= 0) {
+  const data = [];
+
+  if (currentStock !== undefined) {
+    const quantityIndex = quantityColumnIndex(headers);
+    const setIndex = setColumnIndex(headers);
+    const stockIndex = quantityIndex >= 0 ? quantityIndex : setIndex;
+    if (stockIndex < 0) {
+      return { ok: false, skipped: true, reason: `Tab ${sheetTab} has no Quantity column.` };
+    }
+    const next = Math.max(0, Number(currentStock) || 0);
     data.push({
-      range: `${quoteTitle(sheetTab)}!${columnLetter(setIndex)}${sheetRow}`,
-      values: [[setCountForQuantity(next)]],
+      range: `${quoteTitle(sheetTab)}!${columnLetter(stockIndex)}${sheetRow}`,
+      values: [[next]],
+    });
+    if (quantityIndex >= 0 && setIndex >= 0) {
+      data.push({
+        range: `${quoteTitle(sheetTab)}!${columnLetter(setIndex)}${sheetRow}`,
+        values: [[setCountForQuantity(next)]],
+      });
+    }
+  }
+
+  if (sellingPrice !== undefined) {
+    const priceIndex = headerIndex(headers, 'price');
+    if (priceIndex < 0) {
+      return { ok: false, skipped: true, reason: `Tab ${sheetTab} has no Price column.` };
+    }
+    const price = Math.round(Number(sellingPrice) * 100) / 100;
+    data.push({
+      range: `${quoteTitle(sheetTab)}!${columnLetter(priceIndex)}${sheetRow}`,
+      values: [[price]],
     });
   }
+
+  if (!data.length) {
+    return { ok: false, skipped: true, reason: 'Nothing to write.' };
+  }
+
   await sheetsFetch(
     accessToken,
     `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(devSpreadsheetId())}/values:batchUpdate`,
@@ -305,6 +358,19 @@ async function updateDevSheetStock({ sheetTab, sheetRow, nextStock }) {
     },
   );
   return { ok: true, range: data[0].range };
+}
+
+async function updateDevSheetStock({ sheetTab, sheetRow, nextStock }) {
+  return updateDevSheetRow({ sheetTab, sheetRow, currentStock: nextStock });
+}
+
+async function findDevInventoryRow(id) {
+  const located = splitWebsiteId(id);
+  if (!located) return null;
+  const config = getConfig();
+  const accessToken = await getGoogleAccessToken(config);
+  const values = await readTab(accessToken, located.sheetTab);
+  return parseTab(located.sheetTab, values).find((row) => row.id === String(id).trim()) || null;
 }
 
 function loadProjectEnv() {
@@ -324,6 +390,9 @@ module.exports = {
   clearDevInventoryRows,
   upsertDevInventoryRows,
   updateDevSheetStock,
+  updateDevSheetRow,
+  findDevInventoryRow,
+  isLocalWebsiteSheet,
   loadProjectEnv,
   setCountForQuantity,
 };

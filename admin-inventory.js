@@ -17,6 +17,20 @@
     { key: 'is_flotation', label: 'Flotation' },
   ];
 
+  const WEBSITE_COLUMNS = [
+    { key: '_actions', label: 'Save' },
+    { key: 'id', label: 'Website ID' },
+    { key: 'tire_size', label: 'Size' },
+    { key: 'brand', label: 'Brand' },
+    { key: 'model', label: 'Model' },
+    { key: 'type', label: 'Tread' },
+    { key: 'dot', label: 'DOT' },
+    { key: 'current_stock', label: 'Qty', editable: 'stock' },
+    { key: 'selling_price', label: 'Price ($)', editable: 'price' },
+    { key: 'note', label: 'Note' },
+    { key: 'drive_link', label: 'Link' },
+  ];
+
   const SORT_OPTIONS = {
     'id-asc': { key: 'id', order: 'asc', label: 'tire id' },
     'selling_price-asc': { key: 'selling_price', order: 'asc', label: 'price low to high' },
@@ -46,10 +60,16 @@
     inventory: document.querySelector('[data-admin-inventory]'),
     syncFromSheet: document.querySelector('[data-sync-from-sheet]'),
     syncToSheet: document.querySelector('[data-sync-to-sheet]'),
+    intro: document.querySelector('[data-admin-inventory-intro]'),
   };
 
   let allItems = [];
   let sortMode = 'id-asc';
+  let inventoryMode = 'sheet1';
+
+  function inventoryColumns() {
+    return inventoryMode === 'website' ? WEBSITE_COLUMNS : SHEET_COLUMNS;
+  }
 
   function escapeHtml(value) {
     return String(value ?? '')
@@ -199,6 +219,10 @@
       return formatStepper(key, 0, { step: 1 });
     }
 
+    if (column.editable === 'stock') {
+      return formatStepper(key, item.current_stock, { step: 1 });
+    }
+
     if (column.editable === 'price') {
       return formatStepper(key, value, { step: 1, price: true });
     }
@@ -269,6 +293,9 @@
       const haystack = [
         item.id,
         item.brand,
+        item.model,
+        item.dot,
+        item.note,
         item.tire_size,
         item.size_label,
         item.type,
@@ -320,8 +347,13 @@
       .filter(matchesFilters)
       .slice()
       .sort((a, b) => {
-        const primary = compareNumeric(a, b, key) * direction;
+        const primary = key === 'id' && inventoryMode === 'website'
+          ? String(a.id).localeCompare(String(b.id), undefined, { numeric: true }) * direction
+          : compareNumeric(a, b, key) * direction;
         if (primary) return primary;
+        if (inventoryMode === 'website') {
+          return String(a.id).localeCompare(String(b.id), undefined, { numeric: true });
+        }
         return compareNumeric(a, b, 'id');
       });
   }
@@ -337,7 +369,8 @@
 
     const { key: activeKey, order } = currentSort();
 
-    const head = SHEET_COLUMNS.map((column) => {
+    const columns = inventoryColumns();
+    const head = columns.map((column) => {
       if (!SORTABLE_KEYS.has(column.key)) {
         return `<th scope="col">${escapeHtml(column.label)}</th>`;
       }
@@ -357,7 +390,7 @@
 
     const rows = visible.map((item) => `
       <tr data-inventory-id="${escapeHtml(item.id)}"${isLowStock(item) ? ' class="is-low-stock-row"' : ''}>
-        ${SHEET_COLUMNS.map((column) => `<td${column.key === 'drive_link' ? ' class="admin-drive-cell"' : ''}>${formatCell(column, item)}</td>`).join('')}
+        ${columns.map((column) => `<td${column.key === 'drive_link' ? ' class="admin-drive-cell"' : ''}>${formatCell(column, item)}</td>`).join('')}
       </tr>
     `).join('');
 
@@ -391,17 +424,29 @@
     const label = currentSort().label;
     setStatus(
       shown === total
-        ? `${total} rows · sorted by ${label}${selectedSummary()} · use +/− on Add/Remove/Price then Save`
-        : `Showing ${shown} of ${total} rows · sorted by ${label}${selectedSummary()} · use +/− on Add/Remove/Price then Save`,
+        ? `${total} rows · sorted by ${label}${selectedSummary()} · ${saveHint()}`
+        : `Showing ${shown} of ${total} rows · sorted by ${label}${selectedSummary()} · ${saveHint()}`,
     );
     renderInventory();
   }
 
+  function saveHint() {
+    return inventoryMode === 'website'
+      ? 'use +/− on Qty/Price then Save'
+      : 'use +/− on Add/Remove/Price then Save';
+  }
+
   function readRowPayload(row) {
-    const id = Number(row?.dataset.inventoryId);
     const get = (field) => row.querySelector(`[data-stepper][data-field="${field}"]`)?.dataset.value;
+    if (inventoryMode === 'website') {
+      return {
+        id: row?.dataset.inventoryId || '',
+        current_stock: get('current_stock'),
+        selling_price: get('selling_price'),
+      };
+    }
     return {
-      id,
+      id: Number(row?.dataset.inventoryId),
       add_qty: get('add_qty'),
       remove_qty: get('remove_qty'),
       selling_price: get('selling_price'),
@@ -423,7 +468,8 @@
 
   async function saveInventoryRow(row, button) {
     const payload = readRowPayload(row);
-    if (!Number.isInteger(payload.id) || payload.id <= 0) {
+    const websiteRow = inventoryMode === 'website';
+    if (websiteRow ? !payload.id : (!Number.isInteger(payload.id) || payload.id <= 0)) {
       setStatus('Could not identify that inventory row.', 'error');
       return;
     }
@@ -466,7 +512,7 @@
 
       const updated = body.item;
       if (updated) {
-        const index = allItems.findIndex((item) => Number(item.id) === Number(updated.id));
+        const index = allItems.findIndex((item) => String(item.id) === String(updated.id));
         if (index >= 0) allItems[index] = updated;
         else allItems.push(updated);
       }
@@ -476,7 +522,9 @@
       const sheetOk = body.sheetSync?.ok !== false;
       setStatus(
         sheetOk
-          ? `Saved tire ${payload.id} to Supabase + Google Sheets.`
+          ? (websiteRow
+            ? `Saved ${payload.id} on the website sheet.`
+            : `Saved tire ${payload.id} to Supabase + Google Sheets.`)
           : `Saved tire ${payload.id} to Supabase. Sheet sync issue: ${body.sheetSync?.skipped?.[0]?.reason || 'unknown'}`,
         sheetOk ? '' : 'error',
       );
@@ -626,6 +674,16 @@
     }
 
     showDashboard(email);
+    inventoryMode = payload.mode === 'website' ? 'website' : 'sheet1';
+    if (els.intro) {
+      els.intro.textContent = inventoryMode === 'website'
+        ? 'This local inventory is the website sheet. Quantity and price save back to that sheet.'
+        : 'Edits save to Supabase and Google Sheets. Use Sync from Sheet / Sync to Sheet to move the full list either way.';
+    }
+    if (els.syncToSheet) els.syncToSheet.hidden = inventoryMode === 'website';
+    if (els.syncFromSheet) {
+      els.syncFromSheet.textContent = inventoryMode === 'website' ? 'Reload sheet' : 'Sync from Sheet';
+    }
     allItems = Array.isArray(payload.items) ? payload.items : [];
     populateFilters();
     applyView();

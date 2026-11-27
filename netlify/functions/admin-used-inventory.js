@@ -1,4 +1,11 @@
 const { requireAdminUser } = require('./lib/admin-auth');
+const { isDevInventoryTable } = require('./lib/inventory-table');
+const {
+  findDevInventoryRow,
+  isLocalWebsiteSheet,
+  pullDevInventoryRows,
+  updateDevSheetRow,
+} = require('./lib/dev-inventory-sheet');
 const {
   applyAdminInventoryUpdateToSheet,
   pullSheetInventoryRows,
@@ -71,6 +78,97 @@ function parsePrice(value) {
     return { error: 'selling_price must be 0 or more.' };
   }
   return { value: Math.round(number * 100) / 100 };
+}
+
+function usesWebsiteSheet() {
+  return isDevInventoryTable() && isLocalWebsiteSheet();
+}
+
+function sortWebsiteInventory(a, b) {
+  return String(a.id).localeCompare(String(b.id), undefined, { numeric: true });
+}
+
+async function listWebsiteInventory() {
+  let rows;
+  try {
+    rows = await pullDevInventoryRows();
+  } catch (error) {
+    console.error('[EastCord admin] website sheet pull failed.', error);
+    return json(error.statusCode || 500, {
+      message: error.message || 'The website sheet could not be read.',
+    });
+  }
+
+  const items = rows.slice().sort(sortWebsiteInventory);
+  const inStock = items.filter((item) => (Number(item.current_stock) || 0) > 0).length;
+  return json(200, {
+    source: 'website-sheet',
+    mode: 'website',
+    count: items.length,
+    inStock,
+    outOfStock: items.length - inStock,
+    items,
+  });
+}
+
+async function updateWebsiteInventory(event) {
+  const body = parseBody(event);
+  if (body === null) return json(400, { message: 'Request body must be valid JSON.' });
+
+  if (body.action === 'syncFromSheet') return listWebsiteInventory();
+  if (body.action === 'syncToSheet') {
+    return json(200, {
+      message: 'This inventory is the website sheet. Save a row to write its quantity and price.',
+      syncedRows: 0,
+    });
+  }
+
+  const currentStock = parseNonNegInt(body.current_stock, 'current_stock');
+  if (currentStock?.error) return json(400, { message: currentStock.error });
+  const sellingPrice = parsePrice(body.selling_price);
+  if (sellingPrice?.error) return json(400, { message: sellingPrice.error });
+  if (currentStock === undefined && sellingPrice === undefined) {
+    return json(400, { message: 'Provide quantity or price to update.' });
+  }
+
+  let existing;
+  try {
+    existing = await findDevInventoryRow(body.id);
+  } catch (error) {
+    console.error('[EastCord admin] website sheet row lookup failed.', error);
+    return json(error.statusCode || 500, {
+      message: error.message || 'The website sheet could not be read.',
+    });
+  }
+  if (!existing) return json(404, { message: 'Inventory row was not found on the website sheet.' });
+
+  let sheetSync;
+  try {
+    sheetSync = await updateDevSheetRow({
+      sheetTab: existing.sheet_tab,
+      sheetRow: existing.sheet_row,
+      currentStock: currentStock?.value,
+      sellingPrice: sellingPrice?.value,
+    });
+  } catch (error) {
+    console.error('[EastCord admin] website sheet write failed.', error);
+    return json(error.statusCode || 500, {
+      message: error.message || 'The website sheet could not be updated.',
+    });
+  }
+  if (!sheetSync.ok) {
+    return json(422, { message: sheetSync.reason || 'The website sheet could not be updated.' });
+  }
+
+  return json(200, {
+    message: 'Inventory updated on the website sheet.',
+    item: {
+      ...existing,
+      current_stock: currentStock?.value !== undefined ? currentStock.value : existing.current_stock,
+      selling_price: sellingPrice?.value !== undefined ? sellingPrice.value : existing.selling_price,
+    },
+    sheetSync,
+  });
 }
 
 async function listInventory(supabaseAdmin) {
@@ -296,6 +394,14 @@ async function updateInventory(supabaseAdmin, event) {
 exports.handler = async (event) => {
   const auth = await requireAdminUser(event);
   if (auth.error) return json(auth.error.statusCode, { message: auth.error.message });
+
+  if (usesWebsiteSheet()) {
+    if (event.httpMethod === 'GET') return listWebsiteInventory();
+    if (event.httpMethod === 'PATCH' || event.httpMethod === 'POST') {
+      return updateWebsiteInventory(event);
+    }
+    return json(405, { message: 'Method not allowed.' });
+  }
 
   if (event.httpMethod === 'GET') {
     return listInventory(auth.supabaseAdmin);

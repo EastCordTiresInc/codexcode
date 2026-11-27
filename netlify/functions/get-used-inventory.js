@@ -1,4 +1,5 @@
 const { inventoryTableName, isDevInventoryTable } = require('./lib/inventory-table');
+const { isLocalWebsiteSheet, pullDevInventoryRows } = require('./lib/dev-inventory-sheet');
 
 const LIVE_INVENTORY_SELECT = 'id,tire_size,rim_size,type,brand,current_stock,selling_price,drive_link,is_flotation,width,profile,wheel_size,size_label,season';
 const DEV_INVENTORY_SELECT = `${LIVE_INVENTORY_SELECT},model,dot,note,price_is_final,sheet_tab,sheet_row`;
@@ -10,6 +11,17 @@ exports.handler = async function getUsedInventory(event) {
 
   const supabaseUrl = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || '';
   const supabaseAnonKey = process.env.VITE_SUPABASE_ANON_KEY || process.env.SUPABASE_ANON_KEY || '';
+
+  if (isDevInventoryTable() && isLocalWebsiteSheet()) {
+    try {
+      const rows = await pullDevInventoryRows();
+      return jsonResponse(200, rows.filter((row) => row.complete));
+    } catch (error) {
+      return jsonResponse(error.statusCode || 502, {
+        message: error.message || 'The website sheet could not be read.',
+      });
+    }
+  }
 
   if (!supabaseUrl || !supabaseAnonKey) {
     return jsonResponse(501, { message: 'Supabase is not configured on the server.' });
