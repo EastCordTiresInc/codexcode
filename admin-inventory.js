@@ -677,7 +677,7 @@
     inventoryMode = payload.mode === 'website' ? 'website' : 'sheet1';
     if (els.intro) {
       els.intro.textContent = inventoryMode === 'website'
-        ? 'This local inventory is the website sheet. Quantity and price save back to that sheet.'
+        ? 'Price and quantity come from the website sheet. Saving quantity also updates the local inventory copy.'
         : 'Edits save to Supabase and Google Sheets. Use Sync from Sheet / Sync to Sheet to move the full list either way.';
     }
     if (els.syncToSheet) els.syncToSheet.hidden = inventoryMode === 'website';

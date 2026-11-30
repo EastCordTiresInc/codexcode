@@ -9,6 +9,7 @@ const {
 const DEV_TABLE = 'usedtireinventory_dev';
 const DEV_SPREADSHEET_ID = '1OckNV-6TOhdOpq2vMhdprxpOy-w5GIPEEOuu32JIaG8';
 const LOCAL_WEBSITE_SHEET_ID = '1vszBv7qg609x_qmod7fb92KeRGH_0tJ6vZp7wWiQwf8';
+const LOCAL_MARKETPLACE_COPY_ID = '1fTZeG5fCsYWHtX-Oe61Y__zvVFh6WBveJcwoBDU2WrM';
 
 function devSpreadsheetId() {
   return String(process.env.GOOGLE_SHEETS_DEV_ID || DEV_SPREADSHEET_ID).trim();
@@ -152,23 +153,59 @@ async function sheetsFetch(accessToken, url, options = {}) {
   return payload;
 }
 
-async function listDevTabs(accessToken) {
+async function listSpreadsheetTabs(accessToken, spreadsheetId) {
   const payload = await sheetsFetch(
     accessToken,
-    `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(devSpreadsheetId())}?fields=sheets.properties`,
+    `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(spreadsheetId)}?fields=sheets.properties`,
   );
   return (payload.sheets || [])
     .map((sheet) => sheet.properties?.title)
     .filter(Boolean);
 }
 
-async function readTab(accessToken, title) {
+async function readSpreadsheetTab(accessToken, spreadsheetId, title) {
   const range = `${quoteTitle(title)}!A1:N1000`;
   const payload = await sheetsFetch(
     accessToken,
-    `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(devSpreadsheetId())}/values/${encodeURIComponent(range)}?majorDimension=ROWS`,
+    `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(spreadsheetId)}/values/${encodeURIComponent(range)}?majorDimension=ROWS`,
   );
   return payload.values || [];
+}
+
+async function listDevTabs(accessToken) {
+  return listSpreadsheetTabs(accessToken, devSpreadsheetId());
+}
+
+async function readTab(accessToken, title) {
+  return readSpreadsheetTab(accessToken, devSpreadsheetId(), title);
+}
+
+async function pullSpreadsheetRows(accessToken, spreadsheetId) {
+  const tabs = await listSpreadsheetTabs(accessToken, spreadsheetId);
+  const rows = [];
+  for (const title of tabs) {
+    const values = await readSpreadsheetTab(accessToken, spreadsheetId, title);
+    rows.push(...parseTab(title, values));
+  }
+  return rows;
+}
+
+function mergeWebsiteSheetWithCopy(websiteRows, copyRows) {
+  const copyById = new Map(copyRows.map((row) => [row.id, row]));
+  return websiteRows.map((row) => {
+    const copy = copyById.get(row.id);
+    if (!copy) return row;
+    return {
+      ...row,
+      dot: row.dot || copy.dot,
+      drive_link: row.drive_link || copy.drive_link,
+      note: row.note || copy.note,
+      category: row.category || copy.category,
+      selling_price: row.selling_price,
+      price_is_final: true,
+      marketplace_stock: copy.current_stock,
+    };
+  });
 }
 
 function websiteRowIsComplete(headers, row) {
@@ -250,13 +287,10 @@ function parseTab(title, values) {
 async function pullDevInventoryRows() {
   const config = getConfig();
   const accessToken = await getGoogleAccessToken(config);
-  const tabs = await listDevTabs(accessToken);
-  const rows = [];
-  for (const title of tabs) {
-    const values = await readTab(accessToken, title);
-    rows.push(...parseTab(title, values));
-  }
-  return rows;
+  const rows = await pullSpreadsheetRows(accessToken, devSpreadsheetId());
+  if (!isLocalWebsiteSheet()) return rows;
+  const copyRows = await pullSpreadsheetRows(accessToken, LOCAL_MARKETPLACE_COPY_ID);
+  return mergeWebsiteSheetWithCopy(rows, copyRows);
 }
 
 function supabaseHeaders(config, extra = {}) {
@@ -302,13 +336,8 @@ async function upsertDevInventoryRows(rows) {
   }
 }
 
-async function updateDevSheetRow({ sheetTab, sheetRow, currentStock, sellingPrice }) {
-  if (!sheetTab || !sheetRow) {
-    return { ok: false, skipped: true, reason: 'This development row has no sheet cell.' };
-  }
-  const config = getConfig();
-  const accessToken = await getGoogleAccessToken(config);
-  const headerValues = await readTab(accessToken, sheetTab);
+async function writeSheetRow(accessToken, spreadsheetId, { sheetTab, sheetRow, currentStock, sellingPrice }) {
+  const headerValues = await readSpreadsheetTab(accessToken, spreadsheetId, sheetTab);
   const headers = headerValues[0] || [];
   const data = [];
 
@@ -350,7 +379,7 @@ async function updateDevSheetRow({ sheetTab, sheetRow, currentStock, sellingPric
 
   await sheetsFetch(
     accessToken,
-    `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(devSpreadsheetId())}/values:batchUpdate`,
+    `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(spreadsheetId)}/values:batchUpdate`,
     {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -358,6 +387,31 @@ async function updateDevSheetRow({ sheetTab, sheetRow, currentStock, sellingPric
     },
   );
   return { ok: true, range: data[0].range };
+}
+
+async function updateDevSheetRow({ sheetTab, sheetRow, currentStock, sellingPrice }) {
+  if (!sheetTab || !sheetRow) {
+    return { ok: false, skipped: true, reason: 'This development row has no sheet cell.' };
+  }
+  const config = getConfig();
+  const accessToken = await getGoogleAccessToken(config);
+  const primary = await writeSheetRow(accessToken, devSpreadsheetId(), {
+    sheetTab,
+    sheetRow,
+    currentStock,
+    sellingPrice,
+  });
+  if (!primary.ok || !isLocalWebsiteSheet() || currentStock === undefined) return primary;
+  try {
+    const copy = await writeSheetRow(accessToken, LOCAL_MARKETPLACE_COPY_ID, {
+      sheetTab,
+      sheetRow,
+      currentStock,
+    });
+    return { ...primary, copy };
+  } catch (error) {
+    return { ...primary, copy: { ok: false, reason: error.message || 'The local inventory copy was not updated.' } };
+  }
 }
 
 async function updateDevSheetStock({ sheetTab, sheetRow, nextStock }) {
@@ -370,7 +424,11 @@ async function findDevInventoryRow(id) {
   const config = getConfig();
   const accessToken = await getGoogleAccessToken(config);
   const values = await readTab(accessToken, located.sheetTab);
-  return parseTab(located.sheetTab, values).find((row) => row.id === String(id).trim()) || null;
+  const row = parseTab(located.sheetTab, values).find((item) => item.id === String(id).trim()) || null;
+  if (!row || !isLocalWebsiteSheet()) return row;
+  const copyValues = await readSpreadsheetTab(accessToken, LOCAL_MARKETPLACE_COPY_ID, located.sheetTab);
+  const copy = parseTab(located.sheetTab, copyValues).find((item) => item.id === row.id) || null;
+  return copy ? mergeWebsiteSheetWithCopy([row], [copy])[0] : row;
 }
 
 function loadProjectEnv() {
