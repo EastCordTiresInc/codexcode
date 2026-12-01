@@ -250,8 +250,11 @@ async function loadInventory(options = {}) {
     }
   } catch (error) {
     console.error('[EastCord inventory] Could not load tire inventory from Supabase.', error);
+    if (options.silent && inventory.length) return;
     inventory = [];
-    const message = error?.message || 'Unknown Supabase error';
+    const message = /quota exceeded/i.test(error?.message || '')
+      ? 'The inventory sheet is busy. Wait a minute, then refresh.'
+      : (error?.message || 'Unknown Supabase error');
     setLoadStatus(`Inventory could not load: ${message}`, 'error');
     if (status) {
       status.textContent = 'Inventory could not be loaded right now. Please refresh or contact EastCord Tires.';
@@ -1712,6 +1715,26 @@ function renderPhotoControlsBar() {
 function renderTirePhotoGallery(item, photoLink, cardIndex = 0, options = {}) {
   if (!photoLink) return '';
 
+  const dropboxRef = parseDropboxLink(photoLink);
+  if (dropboxRef) {
+    const compact = Boolean(options.compact);
+    return `
+      <div
+        class="used-tire-card-photos is-loading${compact ? ' is-compact' : ''}"
+        data-tire-photos
+        data-dropbox-url="${escapeHtml(dropboxRef.url)}"
+        aria-label="Photos for ${escapeHtml(item.title)}"
+      >
+        <div class="used-tire-card-photo-track">
+          <div class="used-tire-card-photo-slide is-placeholder is-active">
+            <span class="used-tire-card-photo-status">Loading photos…</span>
+          </div>
+        </div>
+        ${renderPhotoControlsBar()}
+      </div>
+    `;
+  }
+
   const driveRef = parseDriveLink(photoLink);
   if (!driveRef) return '';
 
@@ -1784,7 +1807,7 @@ function hydrateTireCardPhotos(list) {
     finishGallerySetup(gallery);
   });
 
-  const pending = [...list.querySelectorAll('[data-tire-photos].is-loading[data-folder-id]')];
+  const pending = [...list.querySelectorAll('[data-tire-photos].is-loading[data-folder-id], [data-tire-photos].is-loading[data-dropbox-url]')];
   if (!pending.length) return;
 
   if (!('IntersectionObserver' in window)) {
@@ -1831,6 +1854,28 @@ function finishGallerySetup(gallery) {
 
 async function loadCardPhotos(gallery) {
   if (!gallery || gallery.dataset.photosReady === 'true') return;
+
+  if (gallery.dataset.dropboxUrl) {
+    if (gallery.dataset.photosLoading === 'true') return;
+    gallery.dataset.photosLoading = 'true';
+    const track = gallery.querySelector('.used-tire-card-photo-track');
+    try {
+      const photos = await fetchDropboxPhotos(gallery.dataset.dropboxUrl);
+      gallery.dataset.photosReady = 'true';
+      gallery.classList.remove('is-loading');
+      if (!photos.length || !track) {
+        hidePhotoGallery(gallery);
+        return;
+      }
+      track.innerHTML = renderPhotoSlides(photos, false);
+      finishGallerySetup(gallery);
+    } catch (error) {
+      console.warn('[EastCord inventory] Could not load Dropbox photos.', error);
+      gallery.dataset.photosLoading = '';
+      if (photoGalleryObserver) photoGalleryObserver.observe(gallery);
+    }
+    return;
+  }
 
   const folderId = gallery.dataset.folderId;
   const track = gallery.querySelector('.used-tire-card-photo-track');
@@ -1930,7 +1975,7 @@ function buildZoomSources(photoId) {
 
 function renderPhotoSlides(photos, eager = false) {
   return photos.map((photo, index) => {
-    const sources = buildCardPhotoSources(photo);
+    const sources = photo.external ? (photo.sources || []) : buildCardPhotoSources(photo);
     const isFirst = index === 0;
     const srcAttr = isFirst ? `src="${escapeHtml(sources[0])}"` : '';
     const loading = isFirst && eager ? 'eager' : 'lazy';
@@ -1941,6 +1986,7 @@ function renderPhotoSlides(photos, eager = false) {
         <img
           ${srcAttr}
           data-photo-id="${escapeHtml(photo.id)}"
+          data-external="${photo.external ? '1' : ''}"
           data-photo-src="${escapeHtml(sources[0])}"
           alt="${escapeHtml(photo.name)}"
           loading="${loading}"
@@ -1982,10 +2028,12 @@ function ensureSlideImageLoaded(slide) {
 function bindPhotoImages(track) {
   track.querySelectorAll('img[data-photo-id]').forEach((img) => {
     const photoId = img.dataset.photoId;
-    const sources = buildCardPhotoSources({
-      id: photoId,
-      url: img.dataset.photoSrc || img.getAttribute('src') || '',
-    });
+    const sources = img.dataset.external === '1'
+      ? [img.dataset.photoSrc || img.getAttribute('src') || ''].filter(Boolean)
+      : buildCardPhotoSources({
+        id: photoId,
+        url: img.dataset.photoSrc || img.getAttribute('src') || '',
+      });
     let attempt = Math.max(0, sources.indexOf(img.getAttribute('src') || img.dataset.photoSrc || ''));
 
     img.addEventListener('error', () => {
@@ -2217,6 +2265,7 @@ function ensurePhotoLightbox() {
 }
 
 function buildZoomUrl(photoId, fallbackSrc = '') {
+  if (String(fallbackSrc).includes('/get-dropbox-photo')) return fallbackSrc;
   if (photoId) {
     return buildGoogleThumbUrl(photoId, ZOOM_PHOTO_PIXELS);
   }
@@ -2328,6 +2377,42 @@ function bindPhotoGalleryControls(gallery, totalPhotos) {
   nextButton.addEventListener('click', () => setActiveSlide(activeIndex + 1));
 
   setActiveSlide(0);
+}
+
+function parseDropboxLink(url) {
+  const value = clean(url);
+  if (!value) return null;
+  let parsed;
+  try {
+    parsed = new URL(value);
+  } catch (error) {
+    return null;
+  }
+  if (parsed.protocol !== 'https:') return null;
+  if (!/^(www\.)?dropbox\.com$/i.test(parsed.hostname)) return null;
+  if (!/^\/(scl\/fo|sh)\//.test(parsed.pathname)) return null;
+  parsed.hash = '';
+  return { url: parsed.toString() };
+}
+
+async function fetchDropboxPhotos(link) {
+  const response = await fetch(`/.netlify/functions/get-dropbox-photos?link=${encodeURIComponent(link)}`);
+  let payload = {};
+  try {
+    payload = await response.json();
+  } catch (error) {
+    payload = {};
+  }
+  if (!response.ok) return [];
+  return (Array.isArray(payload.photos) ? payload.photos : [])
+    .filter((photo) => photo?.url)
+    .map((photo, index) => ({
+      id: `dropbox-${index + 1}`,
+      name: photo.name || 'Tire photo',
+      external: true,
+      sources: [photo.url],
+      url: photo.url,
+    }));
 }
 
 function parseDriveLink(url) {

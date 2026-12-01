@@ -180,14 +180,24 @@ async function readTab(accessToken, title) {
   return readSpreadsheetTab(accessToken, devSpreadsheetId(), title);
 }
 
+async function readSpreadsheetTabs(accessToken, spreadsheetId, titles) {
+  if (!titles.length) return [];
+  const params = new URLSearchParams({ majorDimension: 'ROWS' });
+  titles.forEach((title) => params.append('ranges', `${quoteTitle(title)}!A1:N1000`));
+  const payload = await sheetsFetch(
+    accessToken,
+    `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(spreadsheetId)}/values:batchGet?${params}`,
+  );
+  return titles.map((title, index) => ({
+    title,
+    values: payload.valueRanges?.[index]?.values || [],
+  }));
+}
+
 async function pullSpreadsheetRows(accessToken, spreadsheetId) {
   const tabs = await listSpreadsheetTabs(accessToken, spreadsheetId);
-  const rows = [];
-  for (const title of tabs) {
-    const values = await readSpreadsheetTab(accessToken, spreadsheetId, title);
-    rows.push(...parseTab(title, values));
-  }
-  return rows;
+  const sheets = await readSpreadsheetTabs(accessToken, spreadsheetId, tabs);
+  return sheets.flatMap(({ title, values }) => parseTab(title, values));
 }
 
 function mergeWebsiteSheetWithCopy(websiteRows, copyRows) {
@@ -284,13 +294,32 @@ function parseTab(title, values) {
   return rows;
 }
 
-async function pullDevInventoryRows() {
+const INVENTORY_CACHE_MS = 20000;
+let devInventoryCache = null;
+let devInventoryLoad = null;
+
+async function loadDevInventoryRows() {
   const config = getConfig();
   const accessToken = await getGoogleAccessToken(config);
   const rows = await pullSpreadsheetRows(accessToken, devSpreadsheetId());
   if (!isLocalWebsiteSheet()) return rows;
   const copyRows = await pullSpreadsheetRows(accessToken, LOCAL_MARKETPLACE_COPY_ID);
   return mergeWebsiteSheetWithCopy(rows, copyRows);
+}
+
+async function pullDevInventoryRows() {
+  if (devInventoryCache && devInventoryCache.expires > Date.now()) return devInventoryCache.rows;
+  if (devInventoryLoad) return devInventoryLoad;
+
+  devInventoryLoad = loadDevInventoryRows()
+    .then((rows) => {
+      devInventoryCache = { expires: Date.now() + INVENTORY_CACHE_MS, rows };
+      return rows;
+    })
+    .finally(() => {
+      devInventoryLoad = null;
+    });
+  return devInventoryLoad;
 }
 
 function supabaseHeaders(config, extra = {}) {
