@@ -1,6 +1,7 @@
 const { requireAdminUser } = require('./lib/admin-auth');
 const { isDevInventoryTable } = require('./lib/inventory-table');
 const {
+  applyWebsiteEdits,
   findDevInventoryRow,
   isLocalWebsiteSheet,
   pullDevInventoryRows,
@@ -80,6 +81,25 @@ function parsePrice(value) {
   return { value: Math.round(number * 100) / 100 };
 }
 
+const WEBSITE_TEXT_FIELDS = ['tire_size', 'brand', 'model', 'type', 'dot', 'note', 'drive_link'];
+const WEBSITE_TEXT_LIMITS = {
+  tire_size: 80,
+  brand: 80,
+  model: 80,
+  type: 80,
+  dot: 40,
+  note: 500,
+  drive_link: 2000,
+};
+
+function parseSheetText(value, field) {
+  if (value === undefined) return undefined;
+  const text = String(value).replace(/[\r\n]+/g, ' ').trim();
+  const limit = WEBSITE_TEXT_LIMITS[field] || 200;
+  if (text.length > limit) return { error: `${field} is too long.` };
+  return { value: text };
+}
+
 function usesWebsiteSheet() {
   return isDevInventoryTable() && isLocalWebsiteSheet();
 }
@@ -118,7 +138,7 @@ async function updateWebsiteInventory(event) {
   if (body.action === 'syncFromSheet') return listWebsiteInventory();
   if (body.action === 'syncToSheet') {
     return json(200, {
-      message: 'This inventory is the website sheet. Save a row to write its quantity and price.',
+      message: 'This inventory is the website sheet. Save a row to update it.',
       syncedRows: 0,
     });
   }
@@ -127,8 +147,15 @@ async function updateWebsiteInventory(event) {
   if (currentStock?.error) return json(400, { message: currentStock.error });
   const sellingPrice = parsePrice(body.selling_price);
   if (sellingPrice?.error) return json(400, { message: sellingPrice.error });
-  if (currentStock === undefined && sellingPrice === undefined) {
-    return json(400, { message: 'Provide quantity or price to update.' });
+  const fields = {};
+  for (const field of WEBSITE_TEXT_FIELDS) {
+    if (!Object.prototype.hasOwnProperty.call(body, field)) continue;
+    const parsed = parseSheetText(body[field], field);
+    if (parsed?.error) return json(400, { message: parsed.error });
+    fields[field] = parsed.value;
+  }
+  if (currentStock === undefined && sellingPrice === undefined && !Object.keys(fields).length) {
+    return json(400, { message: 'Change a cell, then save.' });
   }
 
   let existing;
@@ -149,6 +176,7 @@ async function updateWebsiteInventory(event) {
       sheetRow: existing.sheet_row,
       currentStock: currentStock?.value,
       sellingPrice: sellingPrice?.value,
+      fields,
     });
   } catch (error) {
     console.error('[EastCord admin] website sheet write failed.', error);
@@ -162,11 +190,11 @@ async function updateWebsiteInventory(event) {
 
   return json(200, {
     message: 'Inventory updated on the website sheet.',
-    item: {
-      ...existing,
-      current_stock: currentStock?.value !== undefined ? currentStock.value : existing.current_stock,
-      selling_price: sellingPrice?.value !== undefined ? sellingPrice.value : existing.selling_price,
-    },
+    item: applyWebsiteEdits(existing, {
+      currentStock: currentStock?.value,
+      sellingPrice: sellingPrice?.value,
+      ...fields,
+    }),
     sheetSync,
   });
 }

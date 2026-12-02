@@ -297,6 +297,12 @@ function parseTab(title, values) {
 const INVENTORY_CACHE_MS = 20000;
 let devInventoryCache = null;
 let devInventoryLoad = null;
+let devInventoryGeneration = 0;
+
+function clearDevInventoryCache() {
+  devInventoryGeneration += 1;
+  devInventoryCache = null;
+}
 
 async function loadDevInventoryRows() {
   const config = getConfig();
@@ -311,9 +317,12 @@ async function pullDevInventoryRows() {
   if (devInventoryCache && devInventoryCache.expires > Date.now()) return devInventoryCache.rows;
   if (devInventoryLoad) return devInventoryLoad;
 
+  const generation = devInventoryGeneration;
   devInventoryLoad = loadDevInventoryRows()
     .then((rows) => {
-      devInventoryCache = { expires: Date.now() + INVENTORY_CACHE_MS, rows };
+      if (generation === devInventoryGeneration) {
+        devInventoryCache = { expires: Date.now() + INVENTORY_CACHE_MS, rows };
+      }
       return rows;
     })
     .finally(() => {
@@ -365,7 +374,26 @@ async function upsertDevInventoryRows(rows) {
   }
 }
 
-async function writeSheetRow(accessToken, spreadsheetId, { sheetTab, sheetRow, currentStock, sellingPrice }) {
+const SHEET_TEXT_COLUMNS = {
+  tire_size: ['size'],
+  brand: ['brand'],
+  model: ['model'],
+  type: ['treadpattern', 'season'],
+  dot: ['dot'],
+  note: ['additionalnote', 'description', 'note'],
+  drive_link: ['link', 'drivelink'],
+};
+
+function sheetCell(sheetTab, headers, names, sheetRow, value) {
+  const index = headerIndex(headers, ...names);
+  if (index < 0) return null;
+  return {
+    range: `${quoteTitle(sheetTab)}!${columnLetter(index)}${sheetRow}`,
+    values: [[value]],
+  };
+}
+
+async function writeSheetRow(accessToken, spreadsheetId, { sheetTab, sheetRow, currentStock, sellingPrice, fields = {} }) {
   const headerValues = await readSpreadsheetTab(accessToken, spreadsheetId, sheetTab);
   const headers = headerValues[0] || [];
   const data = [];
@@ -402,6 +430,25 @@ async function writeSheetRow(accessToken, spreadsheetId, { sheetTab, sheetRow, c
     });
   }
 
+  for (const [field, names] of Object.entries(SHEET_TEXT_COLUMNS)) {
+    if (fields[field] === undefined) continue;
+    const cellUpdate = sheetCell(sheetTab, headers, names, sheetRow, fields[field]);
+    if (!cellUpdate) {
+      return { ok: false, skipped: true, reason: `Tab ${sheetTab} has no ${names[0]} column.` };
+    }
+    data.push(cellUpdate);
+  }
+
+  if (fields.tire_size !== undefined) {
+    const parsed = parseTireSize(fields.tire_size);
+    if (parsed) {
+      const sortCell = sheetCell(sheetTab, headers, ['sortsize'], sheetRow, parsed.label);
+      const rimCell = sheetCell(sheetTab, headers, ['rim'], sheetRow, parsed.rim);
+      if (sortCell) data.push(sortCell);
+      if (rimCell) data.push(rimCell);
+    }
+  }
+
   if (!data.length) {
     return { ok: false, skipped: true, reason: 'Nothing to write.' };
   }
@@ -418,7 +465,33 @@ async function writeSheetRow(accessToken, spreadsheetId, { sheetTab, sheetRow, c
   return { ok: true, range: data[0].range };
 }
 
-async function updateDevSheetRow({ sheetTab, sheetRow, currentStock, sellingPrice }) {
+function applyWebsiteEdits(row, edits) {
+  const next = { ...row };
+  if (edits.currentStock !== undefined) next.current_stock = edits.currentStock;
+  if (edits.sellingPrice !== undefined) next.selling_price = edits.sellingPrice;
+  if (edits.brand !== undefined) next.brand = cleanBrand(edits.brand) || edits.brand;
+  if (edits.model !== undefined) next.model = edits.model;
+  if (edits.type !== undefined) {
+    next.type = edits.type;
+    next.season = normalizeSeason(edits.type);
+  }
+  if (edits.dot !== undefined) next.dot = edits.dot;
+  if (edits.note !== undefined) next.note = edits.note;
+  if (edits.drive_link !== undefined) next.drive_link = edits.drive_link;
+  if (edits.tire_size !== undefined) {
+    const parsed = parseTireSize(edits.tire_size);
+    next.tire_size = parsed?.label || edits.tire_size;
+    next.size_label = next.tire_size;
+    next.width = parsed?.width || null;
+    next.profile = parsed?.profile || null;
+    next.wheel_size = parsed?.rim || null;
+    next.is_flotation = Boolean(parsed?.isFlotation);
+    if (parsed?.rim) next.rim_size = Number(parsed.rim);
+  }
+  return next;
+}
+
+async function updateDevSheetRow({ sheetTab, sheetRow, currentStock, sellingPrice, fields = {} }) {
   if (!sheetTab || !sheetRow) {
     return { ok: false, skipped: true, reason: 'This development row has no sheet cell.' };
   }
@@ -429,7 +502,9 @@ async function updateDevSheetRow({ sheetTab, sheetRow, currentStock, sellingPric
     sheetRow,
     currentStock,
     sellingPrice,
+    fields,
   });
+  if (primary.ok) clearDevInventoryCache();
   if (!primary.ok || !isLocalWebsiteSheet() || currentStock === undefined) return primary;
   try {
     const copy = await writeSheetRow(accessToken, LOCAL_MARKETPLACE_COPY_ID, {
@@ -478,6 +553,7 @@ module.exports = {
   upsertDevInventoryRows,
   updateDevSheetStock,
   updateDevSheetRow,
+  applyWebsiteEdits,
   findDevInventoryRow,
   isLocalWebsiteSheet,
   loadProjectEnv,

@@ -20,15 +20,14 @@
   const WEBSITE_COLUMNS = [
     { key: '_actions', label: 'Save' },
     { key: 'id', label: 'Website ID' },
-    { key: 'tire_size', label: 'Size' },
-    { key: 'brand', label: 'Brand' },
+    { key: 'tire_size', label: 'Size', editable: 'text' },
+    { key: 'brand', label: 'Brand', editable: 'text' },
     { key: 'model', label: 'Model' },
-    { key: 'type', label: 'Tread' },
-    { key: 'dot', label: 'DOT' },
+    { key: 'type', label: 'Tread', editable: 'text' },
+    { key: 'dot', label: 'DOT', editable: 'text' },
     { key: 'current_stock', label: 'Qty', editable: 'stock' },
     { key: 'selling_price', label: 'Price ($)', editable: 'price' },
-    { key: 'note', label: 'Note' },
-    { key: 'drive_link', label: 'Link' },
+    { key: 'drive_link', label: 'Pic' },
   ];
 
   const SORT_OPTIONS = {
@@ -227,6 +226,18 @@
       return formatStepper(key, value, { step: 1, price: true });
     }
 
+    if (column.editable === 'text') {
+      const shown = key === 'tire_size' ? formatTireSizeLabel(item) : clean(value);
+      const width = key === 'drive_link'
+        ? 'admin-cell-input-link'
+        : (key === 'note' || key === 'brand' ? 'admin-cell-input-wide' : (key === 'type' ? 'admin-cell-input-tread' : 'admin-cell-input-size'));
+      const input = `<input class="admin-cell-input ${width}" type="text" data-sheet-field="${escapeHtml(key)}" data-original="${escapeHtml(shown)}" value="${escapeHtml(shown)}" aria-label="${escapeHtml(column.label)}" />`;
+      if (key === 'drive_link' && /^https?:\/\//i.test(shown)) {
+        return `<span class="admin-drive-edit">${input}<a class="button button-secondary admin-mini-btn admin-drive-link" href="${escapeHtml(shown)}" target="_blank" rel="noopener noreferrer">Open</a></span>`;
+      }
+      return input;
+    }
+
     if (key === 'id') {
       return `<code class="admin-tire-id">${escapeHtml(value)}</code>`;
     }
@@ -236,8 +247,10 @@
     }
 
     if (key === 'drive_link') {
-      if (!value) return '';
-      return `<a class="button button-secondary admin-mini-btn admin-drive-link" href="${escapeHtml(value)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(value)}">Open</a>`;
+      const href = clean(value);
+      if (!/^https?:\/\//i.test(href)) return '';
+      const safeHref = escapeHtml(href);
+      return `<a class="button button-secondary admin-mini-btn admin-drive-link" href="${safeHref}" data-photo-link="${safeHref}" target="_blank" rel="noopener noreferrer">Open</a>`;
     }
 
     if (key === 'is_flotation') {
@@ -395,7 +408,19 @@
     `).join('');
 
     els.inventory.innerHTML = `
-      <table class="admin-inventory-table">
+      <table class="admin-inventory-table${inventoryMode === 'website' ? ' is-website' : ''}">
+        ${inventoryMode === 'website' ? `<colgroup>
+          <col style="width:76px" />
+          <col style="width:96px" />
+          <col />
+          <col />
+          <col />
+          <col style="width:96px" />
+          <col style="width:84px" />
+          <col style="width:124px" />
+          <col style="width:132px" />
+          <col style="width:108px" />
+        </colgroup>` : ''}
         <thead><tr>${head}</tr></thead>
         <tbody>${rows}</tbody>
       </table>
@@ -432,18 +457,21 @@
 
   function saveHint() {
     return inventoryMode === 'website'
-      ? 'use +/− on Qty/Price then Save'
+      ? 'edit a cell, then Save'
       : 'use +/− on Add/Remove/Price then Save';
   }
 
   function readRowPayload(row) {
     const get = (field) => row.querySelector(`[data-stepper][data-field="${field}"]`)?.dataset.value;
     if (inventoryMode === 'website') {
-      return {
-        id: row?.dataset.inventoryId || '',
-        current_stock: get('current_stock'),
-        selling_price: get('selling_price'),
-      };
+      const payload = { id: row?.dataset.inventoryId || '' };
+      row.querySelectorAll('[data-stepper].is-dirty').forEach((stepper) => {
+        payload[stepper.dataset.field] = stepper.dataset.value;
+      });
+      row.querySelectorAll('[data-sheet-field].is-dirty').forEach((input) => {
+        payload[input.dataset.sheetField] = input.value.trim();
+      });
+      return payload;
     }
     return {
       id: Number(row?.dataset.inventoryId),
@@ -471,6 +499,10 @@
     const websiteRow = inventoryMode === 'website';
     if (websiteRow ? !payload.id : (!Number.isInteger(payload.id) || payload.id <= 0)) {
       setStatus('Could not identify that inventory row.', 'error');
+      return;
+    }
+    if (websiteRow && Object.keys(payload).length < 2) {
+      setStatus('Change a cell on that row, then save.');
       return;
     }
 
@@ -542,7 +574,7 @@
 
     if (button) button.disabled = true;
     if (els.syncToSheet) els.syncToSheet.disabled = true;
-    setStatus('Syncing Google Sheet into Supabase...');
+    setStatus(inventoryMode === 'website' ? 'Reloading the website sheet...' : 'Syncing Google Sheet into Supabase...');
 
     try {
       const response = await fetch('/.netlify/functions/admin-used-inventory', {
@@ -574,7 +606,9 @@
       allItems = Array.isArray(body.items) ? body.items : [];
       populateFilters();
       applyView();
-      setStatus(body.message || `Synced ${body.syncedRows || 0} rows into Supabase.`);
+      setStatus(inventoryMode === 'website'
+        ? `Reloaded ${body.count || allItems.length} rows from the website sheet.`
+        : (body.message || `Synced ${body.syncedRows || 0} rows into Supabase.`));
     } finally {
       if (button?.isConnected) button.disabled = false;
       if (els.syncToSheet?.isConnected) els.syncToSheet.disabled = false;
@@ -677,7 +711,7 @@
     inventoryMode = payload.mode === 'website' ? 'website' : 'sheet1';
     if (els.intro) {
       els.intro.textContent = inventoryMode === 'website'
-        ? 'Price and quantity come from the website sheet. Saving quantity also updates the local inventory copy.'
+        ? 'Edit a row and Save to update the website sheet. Saving quantity also updates the local inventory copy. Price stays on the website sheet only.'
         : 'Edits save to Supabase and Google Sheets. Use Sync from Sheet / Sync to Sheet to move the full list either way.';
     }
     if (els.syncToSheet) els.syncToSheet.hidden = inventoryMode === 'website';
@@ -750,6 +784,11 @@
   els.stock?.addEventListener('change', () => applyView());
   els.sort?.addEventListener('change', () => applyView());
   els.search?.addEventListener('input', () => applyView());
+  els.inventory?.addEventListener('input', (event) => {
+    const input = event.target.closest('[data-sheet-field]');
+    if (!input || !els.inventory.contains(input)) return;
+    input.classList.toggle('is-dirty', input.value.trim() !== (input.dataset.original || ''));
+  });
   els.syncFromSheet?.addEventListener('click', (event) => {
     syncInventoryFromSheet(event.currentTarget);
   });
@@ -772,6 +811,14 @@
   document.addEventListener('pointerup', clearHoldRepeat);
 
   els.inventory?.addEventListener('click', (event) => {
+    const photoButton = event.target.closest('[data-photo-link]');
+    if (photoButton) {
+      const href = photoButton.getAttribute('data-photo-link') || '';
+      if (/^https?:\/\//i.test(href)) window.open(href, '_blank', 'noopener');
+      event.preventDefault();
+      return;
+    }
+
     const sortButton = event.target.closest('[data-sort-key]');
     if (sortButton) {
       sortByColumn(sortButton.dataset.sortKey);

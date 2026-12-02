@@ -548,6 +548,39 @@ body.admin-modal-open {
   width: 5.5rem;
 }
 
+.admin-cell-input.is-dirty {
+  border-color: #ba151b;
+  background: #fff7f7;
+}
+
+.admin-cell-input-size {
+  width: 7.6rem;
+}
+
+.admin-cell-input-tread {
+  width: 6.2rem;
+}
+
+.admin-cell-input-wide {
+  width: 9rem;
+}
+
+.admin-cell-input-link {
+  width: 12rem;
+}
+
+.admin-drive-edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.admin-inventory-table td.admin-drive-cell:has(.admin-cell-input) {
+  width: auto;
+  max-width: none;
+  overflow: visible;
+}
+
 .admin-cell-input-price {
   width: 6.5rem;
 }
@@ -948,6 +981,7 @@ body.admin-modal-open {
 
 .admin-inventory-scroll {
   overflow: auto;
+  max-height: calc(100vh - 240px);
   border: 1px solid #e4e7eb;
   border-radius: 12px;
   background: #fff;
@@ -956,9 +990,31 @@ body.admin-modal-open {
 
 .admin-inventory-table {
   width: 100%;
-  border-collapse: collapse;
-  min-width: 960px;
+  border-collapse: separate;
+  border-spacing: 0;
   font-size: 0.92rem;
+}
+
+.admin-inventory-table.is-website {
+  table-layout: fixed;
+}
+
+.admin-inventory-table.is-website .admin-cell-input {
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  box-sizing: border-box;
+}
+
+.admin-inventory-table.is-website .admin-drive-edit {
+  display: flex;
+  min-width: 0;
+  width: 100%;
+}
+
+.admin-inventory-table.is-website .admin-drive-edit .admin-cell-input {
+  flex: 1 1 auto;
+  width: auto;
 }
 
 .admin-inventory-table th,
@@ -970,12 +1026,18 @@ body.admin-modal-open {
   white-space: nowrap;
 }
 
-.admin-inventory-table td.admin-drive-cell,
-.admin-inventory-table td:nth-child(11) {
+.admin-inventory-table td.admin-drive-cell:not(:has(.admin-cell-input)) {
   width: 88px;
   max-width: 88px;
   white-space: nowrap;
   overflow: hidden;
+}
+
+.admin-inventory-table.is-website td.admin-drive-cell {
+  width: auto;
+  max-width: none;
+  overflow: visible;
+  text-align: center;
 }
 
 .admin-drive-link {
@@ -989,14 +1051,14 @@ body.admin-modal-open {
 .admin-inventory-table th {
   position: sticky;
   top: 0;
-  z-index: 2;
+  z-index: 3;
   background: #111827;
   color: #fff;
   font-size: 0.84rem;
   font-weight: 800;
   letter-spacing: 0.01em;
   text-transform: none;
-  white-space: normal;
+  white-space: nowrap;
   line-height: 1.25;
   padding: 0;
   border-bottom: 2px solid #0b1220;
