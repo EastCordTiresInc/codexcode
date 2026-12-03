@@ -122,6 +122,18 @@
   force = true
 
 [[redirects]]
+  from = "/admin/inventory/history"
+  to = "/admin-inventory-history.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/admin/inventory/history/"
+  to = "/admin-inventory-history.html"
+  status = 301
+  force = true
+
+[[redirects]]
   from = "/admin/inventory"
   to = "/admin-inventory.html"
   status = 301
@@ -201,13 +213,13 @@
 
 [[redirects]]
   from = "/blog/:slug"
-  to = "/blog-post.html?slug=:slug"
+  to = "/.netlify/functions/render-blog-post?slug=:slug"
   status = 200
   force = true
 
 [[redirects]]
   from = "/blog/:slug/"
-  to = "/blog-post.html?slug=:slug"
+  to = "/.netlify/functions/render-blog-post?slug=:slug"
   status = 200
   force = true
 

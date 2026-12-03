@@ -56,6 +56,7 @@
     stock: document.querySelector('[data-admin-inventory-stock]'),
     sort: document.querySelector('[data-admin-inventory-sort]'),
     status: document.querySelector('[data-admin-status]'),
+    historyLink: document.querySelector('[data-admin-inventory-history]'),
     inventory: document.querySelector('[data-admin-inventory]'),
     syncFromSheet: document.querySelector('[data-sync-from-sheet]'),
     syncToSheet: document.querySelector('[data-sync-to-sheet]'),
@@ -457,7 +458,7 @@
 
   function saveHint() {
     return inventoryMode === 'website'
-      ? 'edit a cell, then Save'
+      ? 'change the quantity, then Save'
       : 'use +/− on Add/Remove/Price then Save';
   }
 
@@ -554,9 +555,9 @@
       const sheetOk = body.sheetSync?.ok !== false;
       setStatus(
         sheetOk
-          ? (websiteRow
+          ? (body.message || (websiteRow
             ? `Saved ${payload.id} on the website sheet.`
-            : `Saved tire ${payload.id} to Supabase + Google Sheets.`)
+            : `Saved tire ${payload.id} to Supabase + Google Sheets.`))
           : `Saved tire ${payload.id} to Supabase. Sheet sync issue: ${body.sheetSync?.skipped?.[0]?.reason || 'unknown'}`,
         sheetOk ? '' : 'error',
       );
@@ -711,13 +712,14 @@
     inventoryMode = payload.mode === 'website' ? 'website' : 'sheet1';
     if (els.intro) {
       els.intro.textContent = inventoryMode === 'website'
-        ? 'Edit a row and Save to update the website sheet. Saving quantity also updates the local inventory copy. Price stays on the website sheet only.'
+        ? 'Change the quantity, then Save. That number is written on the website sheet and the marketplace sheet. Each sheet keeps its own price.'
         : 'Edits save to Supabase and Google Sheets. Use Sync from Sheet / Sync to Sheet to move the full list either way.';
     }
     if (els.syncToSheet) els.syncToSheet.hidden = inventoryMode === 'website';
     if (els.syncFromSheet) {
       els.syncFromSheet.textContent = inventoryMode === 'website' ? 'Reload sheet' : 'Sync from Sheet';
     }
+    if (els.historyLink) els.historyLink.hidden = inventoryMode !== 'website';
     allItems = Array.isArray(payload.items) ? payload.items : [];
     populateFilters();
     applyView();

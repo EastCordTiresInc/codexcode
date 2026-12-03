@@ -979,6 +979,56 @@ body.admin-modal-open {
   font: inherit;
 }
 
+.admin-inventory-history {
+  margin: 0 0 14px;
+}
+
+.admin-inventory-history h2 {
+  margin: 0 0 8px;
+  font-size: 1rem;
+}
+
+.admin-inventory-log {
+  max-height: 196px;
+  overflow: auto;
+  border: 1px solid #e4e7eb;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.admin-inventory-scroll .admin-inventory-log-table {
+  width: 100%;
+}
+
+.admin-inventory-log-empty {
+  margin: 0;
+  padding: 12px 14px;
+  color: #5c6570;
+}
+
+.admin-inventory-log-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+
+.admin-inventory-log-table th,
+.admin-inventory-log-table td {
+  padding: 8px 12px;
+  text-align: left;
+  border-bottom: 1px solid #eef0f3;
+  vertical-align: top;
+}
+
+.admin-inventory-log-table th {
+  position: sticky;
+  top: 0;
+  background: #f7f8fa;
+  font-size: 0.78rem;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
 .admin-inventory-scroll {
   overflow: auto;
   max-height: calc(100vh - 240px);

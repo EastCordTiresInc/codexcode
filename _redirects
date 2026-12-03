@@ -20,6 +20,8 @@
 /admin/calendar/   /admin-calendar.html    301!
 /admin/orders      /admin-orders.html      301!
 /admin/orders/     /admin-orders.html      301!
+/admin/inventory/history    /admin-inventory-history.html    301!
+/admin/inventory/history/   /admin-inventory-history.html    301!
 /admin/inventory   /admin-inventory.html   301!
 /admin/inventory/  /admin-inventory.html   301!
 /admin/blog        /admin-blog.html        301!
@@ -28,8 +30,8 @@
 /admin/installers/ /admin-installers.html  301!
 /blog              /blog/index.html        200!
 /blog/             /blog/index.html        200!
-/blog/:slug        /blog-post.html?slug=:slug   200!
-/blog/:slug/       /blog-post.html?slug=:slug   200!
+/blog/:slug        /.netlify/functions/render-blog-post?slug=:slug   200!
+/blog/:slug/       /.netlify/functions/render-blog-post?slug=:slug   200!
 /local-installers  /local-installers.html  301!
 /local-installers/ /local-installers.html  301!
 /installer-application    /installer-application.html    301!

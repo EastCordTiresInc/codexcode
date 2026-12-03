@@ -175,7 +175,8 @@ async function runHttpTests(base = 'http://localhost:8888') {
   const pages = [
     { path: '/admin', mustInclude: ['data-admin-status-filter', 'admin.js?v=17', 'admin.css?v=34'] },
     { path: '/admin/calendar', mustInclude: ['data-admin-calendar', 'data-admin-calendar-grid="shop"', 'data-admin-calendar-grid="mobile"', 'admin-calendar.js?v=5'] },
-    { path: '/admin/inventory', mustInclude: ['Low stock', 'data-admin-inventory-search', 'data-sync-to-sheet', 'admin-inventory.js?v=33'] },
+    { path: '/admin/inventory', mustInclude: ['Low stock', 'data-admin-inventory-search', 'data-admin-inventory-history', 'data-sync-to-sheet', 'admin-inventory.js?v=39'] },
+    { path: '/admin/inventory/history', mustInclude: ['Inventory history', 'data-admin-inventory-log', 'admin-inventory-history.js?v=1', 'Back to inventory'] },
     { path: '/admin/orders', mustInclude: ['Waiting for tires', 'data-admin-orders-filter', 'admin-orders.js?v=9'] },
     { path: '/admin/blog', mustInclude: ['Publish to site', 'data-admin-blog-form', 'admin-blog.js?v=1', '/admin/installers'] },
     { path: '/admin/installers', mustInclude: ['data-admin-installers-form', 'admin-installers.js?v=1', 'Public form'] },
@@ -207,7 +208,7 @@ async function runHttpTests(base = 'http://localhost:8888') {
     '/blog.js?v=7',
     '/admin.js?v=17',
     '/admin-calendar.js?v=5',
-    '/admin-inventory.js?v=33',
+    '/admin-inventory.js?v=39',
     '/admin-orders.js?v=9',
   ];
 
@@ -220,7 +221,7 @@ async function runHttpTests(base = 'http://localhost:8888') {
   }
 
   // Source markers for today's features
-  const inventoryJs = await fetchText(`${base}/admin-inventory.js?v=33`);
+  const inventoryJs = await fetchText(`${base}/admin-inventory.js?v=39`);
   assert(inventoryJs.text.includes('LOW_STOCK_MAX'), 'inventory js missing LOW_STOCK_MAX');
   assert(inventoryJs.text.includes('WEBSITE_COLUMNS'), 'inventory js missing website sheet columns');
   assert(inventoryJs.text.includes("stockFilter === 'low'"), 'inventory js missing low filter');

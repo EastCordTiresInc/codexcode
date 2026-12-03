@@ -7,6 +7,10 @@ const {
 } = require('./google-sheets-inventory');
 
 const DEV_TABLE = 'usedtireinventory_dev';
+const HISTORY_TAB = 'History';
+const HISTORY_TABLE = 'inventory_history';
+const HISTORY_HEADERS = ['When', 'Staff', 'Website ID', 'Tire', 'Change', 'Where'];
+const HISTORY_LIMIT = 40;
 const DEV_SPREADSHEET_ID = '1OckNV-6TOhdOpq2vMhdprxpOy-w5GIPEEOuu32JIaG8';
 const LOCAL_WEBSITE_SHEET_ID = '1vszBv7qg609x_qmod7fb92KeRGH_0tJ6vZp7wWiQwf8';
 const LOCAL_MARKETPLACE_COPY_ID = '1fTZeG5fCsYWHtX-Oe61Y__zvVFh6WBveJcwoBDU2WrM';
@@ -195,7 +199,8 @@ async function readSpreadsheetTabs(accessToken, spreadsheetId, titles) {
 }
 
 async function pullSpreadsheetRows(accessToken, spreadsheetId) {
-  const tabs = await listSpreadsheetTabs(accessToken, spreadsheetId);
+  const tabs = (await listSpreadsheetTabs(accessToken, spreadsheetId))
+    .filter((title) => title !== HISTORY_TAB);
   const sheets = await readSpreadsheetTabs(accessToken, spreadsheetId, tabs);
   return sheets.flatMap(({ title, values }) => parseTab(title, values));
 }
@@ -213,7 +218,9 @@ function mergeWebsiteSheetWithCopy(websiteRows, copyRows) {
       category: row.category || copy.category,
       selling_price: row.selling_price,
       price_is_final: true,
+      website_stock: row.current_stock,
       marketplace_stock: copy.current_stock,
+      current_stock: copy.current_stock,
     };
   });
 }
@@ -298,6 +305,7 @@ const INVENTORY_CACHE_MS = 20000;
 let devInventoryCache = null;
 let devInventoryLoad = null;
 let devInventoryGeneration = 0;
+let devSheetSynced = false;
 
 function clearDevInventoryCache() {
   devInventoryGeneration += 1;
@@ -310,7 +318,24 @@ async function loadDevInventoryRows() {
   const rows = await pullSpreadsheetRows(accessToken, devSpreadsheetId());
   if (!isLocalWebsiteSheet()) return rows;
   const copyRows = await pullSpreadsheetRows(accessToken, LOCAL_MARKETPLACE_COPY_ID);
-  return mergeWebsiteSheetWithCopy(rows, copyRows);
+  const merged = mergeWebsiteSheetWithCopy(rows, copyRows);
+  let wrote = 0;
+  try {
+    wrote = await alignWebsiteQuantityToMarketplace(accessToken, merged);
+  } catch (error) {
+    console.error('[EastCord inventory] Marketplace quantities were not written to the website sheet.', error.message);
+  }
+  const synced = merged.map(({ website_stock, ...row }) => row);
+  if (wrote || !devSheetSynced) {
+    try {
+      await upsertDevInventoryRows(synced);
+      devSheetSynced = true;
+      console.info(`[EastCord inventory] Synced ${synced.length} website-sheet rows into the local inventory table.`);
+    } catch (error) {
+      console.error('[EastCord inventory] The website sheet was not saved to the local inventory table.', error.message);
+    }
+  }
+  return synced;
 }
 
 async function pullDevInventoryRows() {
@@ -356,6 +381,86 @@ async function clearDevInventoryRows() {
   }
 }
 
+const DEV_ROW_COLUMNS = [
+  'id',
+  'sheet_tab',
+  'sheet_row',
+  'tire_size',
+  'rim_size',
+  'brand',
+  'model',
+  'type',
+  'season',
+  'dot',
+  'current_stock',
+  'selling_price',
+  'price_is_final',
+  'note',
+  'category',
+  'drive_link',
+  'width',
+  'profile',
+  'wheel_size',
+  'size_label',
+  'is_flotation',
+  'updated_at',
+];
+
+function toDevInventoryRecord(row) {
+  const record = {};
+  DEV_ROW_COLUMNS.forEach((key) => {
+    if (row[key] !== undefined) record[key] = row[key];
+  });
+  record.updated_at = new Date().toISOString();
+  return record;
+}
+
+async function alignWebsiteQuantityToMarketplace(accessToken, rows) {
+  const matched = rows.filter((row) => (
+    row.marketplace_stock !== undefined
+    && row.sheet_tab
+    && row.sheet_row
+  ));
+  const pending = matched.filter((row) => Number(row.website_stock) !== Number(row.marketplace_stock));
+
+  const byTab = new Map();
+  pending.forEach((row) => {
+    if (!byTab.has(row.sheet_tab)) byTab.set(row.sheet_tab, []);
+    byTab.get(row.sheet_tab).push(row);
+  });
+
+  const data = [];
+  for (const [tab, tabRows] of byTab) {
+    const headerValues = await readSpreadsheetTab(accessToken, LOCAL_WEBSITE_SHEET_ID, tab);
+    const headers = headerValues[0] || [];
+    const quantityIndex = quantityColumnIndex(headers);
+    if (quantityIndex < 0) continue;
+    tabRows.forEach((row) => {
+      data.push({
+        range: `${quoteTitle(tab)}!${columnLetter(quantityIndex)}${row.sheet_row}`,
+        values: [[Math.max(0, Number(row.marketplace_stock) || 0)]],
+      });
+    });
+  }
+
+  for (let index = 0; index < data.length; index += 400) {
+    await sheetsFetch(
+      accessToken,
+      `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(LOCAL_WEBSITE_SHEET_ID)}/values:batchUpdate`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ valueInputOption: 'RAW', data: data.slice(index, index + 400) }),
+      },
+    );
+  }
+
+  if (data.length) {
+    console.info(`[EastCord inventory] Wrote ${data.length} marketplace quantities onto the website sheet.`);
+  }
+  return data.length;
+}
+
 async function upsertDevInventoryRows(rows) {
   const config = getConfig();
   if (!config.supabaseUrl || !config.supabaseServiceRoleKey) {
@@ -366,7 +471,7 @@ async function upsertDevInventoryRows(rows) {
     const response = await fetch(endpoint, {
       method: 'POST',
       headers: supabaseHeaders(config, { Prefer: 'resolution=merge-duplicates,return=minimal' }),
-      body: JSON.stringify(rows.slice(index, index + 100)),
+      body: JSON.stringify(rows.slice(index, index + 100).map(toDevInventoryRecord)),
     });
     if (!response.ok) {
       throw httpError(502, `Development inventory upsert failed (${response.status}): ${await response.text()}`);
@@ -491,7 +596,26 @@ function applyWebsiteEdits(row, edits) {
   return next;
 }
 
-async function updateDevSheetRow({ sheetTab, sheetRow, currentStock, sellingPrice, fields = {} }) {
+async function writeMarketplaceQuantity(accessToken, spreadsheetId, { sheetTab, sheetRow, currentStock }) {
+  try {
+    return await writeSheetRow(accessToken, spreadsheetId, {
+      sheetTab,
+      sheetRow,
+      currentStock,
+    });
+  } catch (error) {
+    return { ok: false, reason: error.message || 'The marketplace quantity was not updated.' };
+  }
+}
+
+async function updateDevSheetRow({
+  sheetTab,
+  sheetRow,
+  currentStock,
+  sellingPrice,
+  fields = {},
+  includeLiveMarketplace = false,
+}) {
   if (!sheetTab || !sheetRow) {
     return { ok: false, skipped: true, reason: 'This development row has no sheet cell.' };
   }
@@ -506,16 +630,139 @@ async function updateDevSheetRow({ sheetTab, sheetRow, currentStock, sellingPric
   });
   if (primary.ok) clearDevInventoryCache();
   if (!primary.ok || !isLocalWebsiteSheet() || currentStock === undefined) return primary;
-  try {
-    const copy = await writeSheetRow(accessToken, LOCAL_MARKETPLACE_COPY_ID, {
-      sheetTab,
-      sheetRow,
-      currentStock,
-    });
-    return { ...primary, copy };
-  } catch (error) {
-    return { ...primary, copy: { ok: false, reason: error.message || 'The local inventory copy was not updated.' } };
+
+  const copy = await writeMarketplaceQuantity(accessToken, LOCAL_MARKETPLACE_COPY_ID, {
+    sheetTab,
+    sheetRow,
+    currentStock,
+  });
+  if (!includeLiveMarketplace) return { ...primary, copy };
+
+  const marketplace = await writeMarketplaceQuantity(accessToken, DEV_SPREADSHEET_ID, {
+    sheetTab,
+    sheetRow,
+    currentStock,
+  });
+  const failed = [copy, marketplace].find((result) => !result.ok);
+  return {
+    ...primary,
+    ok: !failed,
+    reason: failed?.reason || primary.reason,
+    copy,
+    marketplace,
+  };
+}
+
+function historyTimestamp(date = new Date()) {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Toronto',
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  }).format(date);
+}
+
+async function ensureHistorySheet(accessToken) {
+  const tabs = await listSpreadsheetTabs(accessToken, LOCAL_WEBSITE_SHEET_ID);
+  if (!tabs.includes(HISTORY_TAB)) {
+    await sheetsFetch(
+      accessToken,
+      `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(LOCAL_WEBSITE_SHEET_ID)}:batchUpdate`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          requests: [{ addSheet: { properties: { title: HISTORY_TAB } } }],
+        }),
+      },
+    );
   }
+  const values = await readSpreadsheetTab(accessToken, LOCAL_WEBSITE_SHEET_ID, HISTORY_TAB);
+  const header = values[0] || [];
+  const headerReady = HISTORY_HEADERS.every((name, index) => String(header[index] || '').trim() === name);
+  if (headerReady) return;
+  await sheetsFetch(
+    accessToken,
+    `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(LOCAL_WEBSITE_SHEET_ID)}/values/${encodeURIComponent(`${HISTORY_TAB}!A1:F1`)}?valueInputOption=RAW`,
+    {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ values: [HISTORY_HEADERS] }),
+    },
+  );
+}
+
+async function insertInventoryHistoryRow(entry) {
+  const config = getConfig();
+  if (!config.supabaseUrl || !config.supabaseServiceRoleKey) {
+    throw httpError(501, 'Supabase is not configured for inventory history.');
+  }
+  const response = await fetch(`${config.supabaseUrl.replace(/\/+$/, '')}/rest/v1/${HISTORY_TABLE}`, {
+    method: 'POST',
+    headers: supabaseHeaders(config, { Prefer: 'return=minimal' }),
+    body: JSON.stringify({
+      staff_email: String(entry.staff || '').trim(),
+      website_id: String(entry.id || '').trim(),
+      tire: String(entry.tire || '').trim(),
+      change: String(entry.change || '').trim(),
+      written_to: String(entry.where || '').trim(),
+    }),
+  });
+  if (!response.ok) {
+    throw httpError(502, `Inventory history insert failed (${response.status}): ${await response.text()}`);
+  }
+}
+
+async function appendInventoryHistory(entry) {
+  if (!isLocalWebsiteSheet()) return { ok: false, skipped: true };
+  await insertInventoryHistoryRow(entry);
+  try {
+    const accessToken = await getGoogleAccessToken(getConfig());
+    await ensureHistorySheet(accessToken);
+    await sheetsFetch(
+      accessToken,
+      `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(LOCAL_WEBSITE_SHEET_ID)}/values/${encodeURIComponent(`${HISTORY_TAB}!A1`)}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          values: [[
+            historyTimestamp(),
+            String(entry.staff || '').trim(),
+            String(entry.id || '').trim(),
+            String(entry.tire || '').trim(),
+            String(entry.change || '').trim(),
+            String(entry.where || '').trim(),
+          ]],
+        }),
+      },
+    );
+  } catch (error) {
+    console.error('[EastCord inventory] The history sheet was not updated.', error.message);
+  }
+  return { ok: true };
+}
+
+async function listInventoryHistory() {
+  if (!isLocalWebsiteSheet()) return [];
+  const config = getConfig();
+  if (!config.supabaseUrl || !config.supabaseServiceRoleKey) return [];
+  const endpoint = `${config.supabaseUrl.replace(/\/+$/, '')}/rest/v1/${HISTORY_TABLE}?select=created_at,staff_email,website_id,tire,change,written_to&order=created_at.desc&limit=${HISTORY_LIMIT}`;
+  const response = await fetch(endpoint, { headers: supabaseHeaders(config) });
+  if (!response.ok) {
+    throw httpError(502, `Inventory history read failed (${response.status}): ${await response.text()}`);
+  }
+  const rows = await response.json();
+  return (Array.isArray(rows) ? rows : []).map((row) => ({
+    when: historyTimestamp(row.created_at ? new Date(row.created_at) : new Date()),
+    staff: row.staff_email || '',
+    id: row.website_id || '',
+    tire: row.tire || '',
+    change: row.change || '',
+    where: row.written_to || '',
+  }));
 }
 
 async function updateDevSheetStock({ sheetTab, sheetRow, nextStock }) {
@@ -553,6 +800,8 @@ module.exports = {
   upsertDevInventoryRows,
   updateDevSheetStock,
   updateDevSheetRow,
+  appendInventoryHistory,
+  listInventoryHistory,
   applyWebsiteEdits,
   findDevInventoryRow,
   isLocalWebsiteSheet,

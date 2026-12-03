@@ -64,7 +64,8 @@ exports.handler = async (event) => {
   }
 
   if (slug) {
-    return json(200, { post: publicPost(data), posts: data ? [publicPost(data)] : [] });
+    if (!data) return json(404, { post: null, message: 'That article was not found.' });
+    return json(200, { post: publicPost(data), posts: [publicPost(data)] });
   }
 
   const posts = (Array.isArray(data) ? data : []).map(publicPost);

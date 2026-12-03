@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <script src="/admin-phone-local.js?v=1"></script>
+    <title>Inventory history | EastCord Admin</title>
+    <link rel="stylesheet" href="styles.css?v=8" />
+    <link rel="stylesheet" href="admin.css?v=29" />
+  </head>
+  <body class="admin-app">
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+
+    <header class="admin-topbar" data-admin-chrome hidden>
+      <div class="admin-topbar-inner">
+        <div class="admin-brand-block">
+          <a class="admin-brand" href="/admin" aria-label="EastCord Admin home">
+            <img src="/assets/eastcord-logo-red-black.svg" alt="EastCord Tires" />
+          </a>
+          <span class="admin-product-label">Admin</span>
+        </div>
+
+        <nav class="admin-tabs" aria-label="Admin sections">
+          <a href="/admin/phone-appointments">Phone appointments</a>
+          <a href="/admin">Upcoming</a>
+          <a href="/admin/calendar">Calendar</a>
+          <a href="/admin/orders">Orders</a>
+          <a href="/admin/inventory">Inventory</a>
+          <a href="/admin/blog">Blog</a>
+          <a href="/admin/installers">Installers</a>
+          <a href="/admin/job-photos">Job photos</a>
+        </nav>
+
+        <div class="admin-session">
+          <span class="admin-session-email" data-admin-staff-email></span>
+          <button class="admin-logout" type="button" data-logout-button>Log out</button>
+        </div>
+      </div>
+    </header>
+
+    <main id="main-content" class="admin-main">
+      <div class="admin-shell admin-shell-wide" data-admin-root>
+        <div class="admin-panel admin-loading" data-admin-loading>
+          <p class="admin-kicker">EastCord staff</p>
+          <h1>Checking access</h1>
+          <p>Confirming the staff session...</p>
+        </div>
+
+        <section class="admin-panel admin-gate" data-admin-gate hidden>
+          <p class="admin-kicker">EastCord staff</p>
+          <h1>Staff access required</h1>
+          <p data-admin-gate-message>Log in with info@eastcordtires.ca to open the admin dashboard.</p>
+          <div class="admin-actions">
+            <a class="button button-primary" href="/login.html?redirect=/admin/inventory/history">Log in</a>
+            <a class="button button-secondary" href="/">Public site</a>
+          </div>
+        </section>
+
+        <section data-admin-dashboard hidden>
+          <div class="admin-header">
+            <div>
+              <p class="admin-kicker">Used tires</p>
+              <h1>Inventory history</h1>
+              <p>Each save from the inventory page is listed here, newest first.</p>
+            </div>
+            <div class="admin-actions">
+              <a class="button button-secondary" href="/admin/inventory">Back to inventory</a>
+            </div>
+          </div>
+
+          <p class="admin-status" data-admin-status aria-live="polite">Loading history...</p>
+
+          <div class="admin-inventory-scroll">
+            <div data-admin-inventory-log></div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="admin-footer">
+      <p>EastCord Tires staff tools · not for customers</p>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="auth-config.js?v=4"></script>
+    <script src="account.js?v=59"></script>
+    <script src="admin-inventory-history.js?v=1"></script>
+    <script src="mobile-menu.js?v=1" defer></script>
+  </body>
+</html>

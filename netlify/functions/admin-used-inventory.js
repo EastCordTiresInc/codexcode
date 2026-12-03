@@ -2,8 +2,10 @@ const { requireAdminUser } = require('./lib/admin-auth');
 const { isDevInventoryTable } = require('./lib/inventory-table');
 const {
   applyWebsiteEdits,
+  appendInventoryHistory,
   findDevInventoryRow,
   isLocalWebsiteSheet,
+  listInventoryHistory,
   pullDevInventoryRows,
   updateDevSheetRow,
 } = require('./lib/dev-inventory-sheet');
@@ -108,6 +110,21 @@ function sortWebsiteInventory(a, b) {
   return String(a.id).localeCompare(String(b.id), undefined, { numeric: true });
 }
 
+async function listWebsiteHistory() {
+  try {
+    const logs = await listInventoryHistory();
+    return json(200, { mode: 'website', historyReady: true, logs });
+  } catch (error) {
+    console.error('[EastCord admin] inventory history could not be read.', error.message);
+    return json(200, {
+      mode: 'website',
+      historyReady: false,
+      logs: [],
+      message: 'Inventory history could not be loaded.',
+    });
+  }
+}
+
 async function listWebsiteInventory() {
   let rows;
   try {
@@ -131,7 +148,65 @@ async function listWebsiteInventory() {
   });
 }
 
-async function updateWebsiteInventory(event) {
+function clipHistory(value) {
+  const text = String(value || '').trim();
+  return text.length > 180 ? `${text.slice(0, 179)}…` : text;
+}
+
+function describeInventoryChanges(existing, edits) {
+  const changes = [];
+  if (edits.currentStock !== undefined && Number(edits.currentStock) !== Number(existing.current_stock || 0)) {
+    changes.push(`Quantity ${Number(existing.current_stock) || 0} → ${edits.currentStock}`);
+  }
+  if (edits.sellingPrice !== undefined && Number(edits.sellingPrice) !== Number(existing.selling_price || 0)) {
+    changes.push(`Price $${Number(existing.selling_price) || 0} → $${edits.sellingPrice}`);
+  }
+  const labels = {
+    tire_size: ['Size', 'tire_size'],
+    brand: ['Brand', 'brand'],
+    model: ['Model', 'model'],
+    type: ['Tread', 'type'],
+    dot: ['DOT', 'dot'],
+    note: ['Note', 'note'],
+    drive_link: ['Photo link', 'drive_link'],
+  };
+  Object.entries(labels).forEach(([field, [label, key]]) => {
+    if (edits[field] === undefined) return;
+    const before = String(existing[key] || '').trim();
+    const after = String(edits[field] || '').trim();
+    if (before === after) return;
+    changes.push(`${label} ${before || 'blank'} → ${after || 'blank'}`);
+  });
+  return changes;
+}
+
+async function recordInventoryHistory(existing, edits, staff) {
+  const changes = describeInventoryChanges(existing, edits);
+  if (!changes.length) return listInventoryHistory().catch(() => []);
+  const quantityChanged = changes.some((line) => line.startsWith('Quantity '));
+  const tire = [existing.tire_size, existing.brand, existing.model].filter(Boolean).join(' ');
+  try {
+    await appendInventoryHistory({
+      staff,
+      id: existing.id,
+      tire,
+      change: clipHistory(changes.join('. ')),
+      where: quantityChanged
+        ? 'Website sheet and marketplace sheet'
+        : 'Website sheet',
+    });
+  } catch (error) {
+    console.error('[EastCord admin] inventory history was not saved.', error.message);
+  }
+  try {
+    return await listInventoryHistory();
+  } catch (error) {
+    console.error('[EastCord admin] inventory history could not be read.', error.message);
+    return [];
+  }
+}
+
+async function updateWebsiteInventory(event, staff) {
   const body = parseBody(event);
   if (body === null) return json(400, { message: 'Request body must be valid JSON.' });
 
@@ -177,6 +252,7 @@ async function updateWebsiteInventory(event) {
       currentStock: currentStock?.value,
       sellingPrice: sellingPrice?.value,
       fields,
+      includeLiveMarketplace: currentStock?.value !== undefined,
     });
   } catch (error) {
     console.error('[EastCord admin] website sheet write failed.', error);
@@ -185,17 +261,28 @@ async function updateWebsiteInventory(event) {
     });
   }
   if (!sheetSync.ok) {
-    return json(422, { message: sheetSync.reason || 'The website sheet could not be updated.' });
+    return json(422, {
+      message: currentStock?.value !== undefined
+        ? (sheetSync.reason || 'The marketplace sheet quantity was not updated.')
+        : (sheetSync.reason || 'The website sheet could not be updated.'),
+      sheetSync,
+    });
   }
 
+  const edits = {
+    currentStock: currentStock?.value,
+    sellingPrice: sellingPrice?.value,
+    ...fields,
+  };
+  const logs = await recordInventoryHistory(existing, edits, staff);
+
   return json(200, {
-    message: 'Inventory updated on the website sheet.',
-    item: applyWebsiteEdits(existing, {
-      currentStock: currentStock?.value,
-      sellingPrice: sellingPrice?.value,
-      ...fields,
-    }),
+    message: currentStock?.value !== undefined
+      ? 'Quantity saved on the website sheet and the marketplace sheet.'
+      : 'Inventory updated on the website sheet.',
+    item: applyWebsiteEdits(existing, edits),
     sheetSync,
+    logs,
   });
 }
 
@@ -423,10 +510,17 @@ exports.handler = async (event) => {
   const auth = await requireAdminUser(event);
   if (auth.error) return json(auth.error.statusCode, { message: auth.error.message });
 
+  if (event.httpMethod === 'GET' && event.queryStringParameters?.history === '1') {
+    if (!usesWebsiteSheet()) {
+      return json(200, { logs: [], historyReady: true });
+    }
+    return listWebsiteHistory();
+  }
+
   if (usesWebsiteSheet()) {
     if (event.httpMethod === 'GET') return listWebsiteInventory();
     if (event.httpMethod === 'PATCH' || event.httpMethod === 'POST') {
-      return updateWebsiteInventory(event);
+      return updateWebsiteInventory(event, auth.email);
     }
     return json(405, { message: 'Method not allowed.' });
   }
