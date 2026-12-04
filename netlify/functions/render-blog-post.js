@@ -115,8 +115,26 @@ function renderPage(article, { title, description }) {
     .replace(/<article data-blog-post>[\s\S]*?<\/article>/, `<article data-blog-post>${article}</article>`);
 }
 
+function requestSlug(event) {
+  const fromQuery = String(event.queryStringParameters?.slug || '').trim();
+  if (fromQuery) return fromQuery;
+  const candidates = [
+    event.rawUrl,
+    event.path,
+    event.headers?.['x-forwarded-uri'],
+    event.headers?.['x-nf-request-uri'],
+    event.headers?.['x-original-url'],
+  ];
+  for (const value of candidates) {
+    const path = String(value || '').split('?')[0];
+    const match = path.match(/\/blog\/([^/]+)\/?$/);
+    if (match && match[1] !== 'index.html') return decodeURIComponent(match[1]);
+  }
+  return '';
+}
+
 exports.handler = async (event) => {
-  const slug = String(event.queryStringParameters?.slug || '').trim();
+  const slug = requestSlug(event);
   try {
     const post = await loadPublishedPost(slug);
     if (!post) {
