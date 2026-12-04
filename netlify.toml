@@ -15,6 +15,9 @@
 [functions."send-appointment-reminders"]
   schedule = "*/15 * * * *"
 
+[functions."render-blog-post"]
+  included_files = ["blog-post.html"]
+
 [[redirects]]
   from = "/used-tires"
   to = "/used-tires.html"

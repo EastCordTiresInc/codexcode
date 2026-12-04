@@ -10,7 +10,16 @@ const {
 } = require('./lib/blog-posts');
 const { escapeHtml, videoEmbedHtml } = require('./lib/blog-render');
 
-const TEMPLATE_PATH = path.join(__dirname, '..', '..', 'blog-post.html');
+function readBlogTemplate() {
+  const candidates = [
+    path.join(__dirname, '..', '..', 'blog-post.html'),
+    path.join(__dirname, 'blog-post.html'),
+    path.join(process.cwd(), 'blog-post.html'),
+  ];
+  const found = candidates.find((candidate) => fs.existsSync(candidate));
+  if (!found) throw new Error('Blog template was not found.');
+  return fs.readFileSync(found, 'utf8');
+}
 
 function htmlResponse(statusCode, body) {
   return {
@@ -96,7 +105,7 @@ function missingArticleHtml() {
 }
 
 function renderPage(article, { title, description }) {
-  const template = fs.readFileSync(TEMPLATE_PATH, 'utf8');
+  const template = readBlogTemplate();
   return template
     .replace('<title>Blog | EastCord Tires</title>', `<title>${title}</title>`)
     .replace(
