@@ -712,7 +712,7 @@
     inventoryMode = payload.mode === 'website' ? 'website' : 'sheet1';
     if (els.intro) {
       els.intro.textContent = inventoryMode === 'website'
-        ? 'Change the quantity, then Save. That number is written on the website sheet and the marketplace sheet. Each sheet keeps its own price.'
+        ? 'Quantity matches the live marketplace sheet. Saving a quantity writes it on both sheets. A new marketplace row is added here, and on the website sheet, the next time this page loads. Each sheet keeps its own price.'
         : 'Edits save to Supabase and Google Sheets. Use Sync from Sheet / Sync to Sheet to move the full list either way.';
     }
     if (els.syncToSheet) els.syncToSheet.hidden = inventoryMode === 'website';

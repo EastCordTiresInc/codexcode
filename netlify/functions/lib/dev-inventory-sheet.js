@@ -5,6 +5,7 @@ const {
   getGoogleAccessToken,
   httpError,
 } = require('./google-sheets-inventory');
+const { listedSetCount } = require('./used-tire-pricing');
 
 const DEV_TABLE = 'usedtireinventory_dev';
 const HISTORY_TAB = 'History';
@@ -13,10 +14,9 @@ const HISTORY_HEADERS = ['When', 'Staff', 'Website ID', 'Tire', 'Change', 'Where
 const HISTORY_LIMIT = 40;
 const DEV_SPREADSHEET_ID = '1OckNV-6TOhdOpq2vMhdprxpOy-w5GIPEEOuu32JIaG8';
 const LOCAL_WEBSITE_SHEET_ID = '1vszBv7qg609x_qmod7fb92KeRGH_0tJ6vZp7wWiQwf8';
-const LOCAL_MARKETPLACE_COPY_ID = '1fTZeG5fCsYWHtX-Oe61Y__zvVFh6WBveJcwoBDU2WrM';
 
 function devSpreadsheetId() {
-  return String(process.env.GOOGLE_SHEETS_DEV_ID || DEV_SPREADSHEET_ID).trim();
+  return String(process.env.GOOGLE_SHEETS_DEV_ID || LOCAL_WEBSITE_SHEET_ID).trim();
 }
 
 function isLocalWebsiteSheet() {
@@ -205,6 +205,68 @@ async function pullSpreadsheetRows(accessToken, spreadsheetId) {
   return sheets.flatMap(({ title, values }) => parseTab(title, values));
 }
 
+const WEBSITE_TIRE_RATES = {
+  15: 30,
+  16: 35,
+  17: 45,
+  18: 62,
+  19: 67,
+  20: 87,
+  21: 93,
+  22: 98,
+  23: 99,
+};
+
+function websiteSetPrice(rimSize, stock) {
+  const rate = WEBSITE_TIRE_RATES[Number(rimSize)];
+  const count = listedSetCount(stock);
+  if (!rate || !count) return null;
+  return rate * count;
+}
+
+function websiteProductFromMarketplace(row) {
+  const sellingPrice = websiteSetPrice(row.rim_size, row.current_stock);
+  return {
+    ...row,
+    selling_price: sellingPrice,
+    price_is_final: true,
+    complete: Boolean(
+      row.tire_size && row.brand && row.model && row.type && row.dot
+      && Number(row.current_stock) > 0
+      && sellingPrice
+      && row.drive_link
+      && row.rim_size
+    ),
+  };
+}
+
+const WEBSITE_PRODUCT_COLUMNS = [
+  ['size'],
+  ['brand'],
+  ['model'],
+  ['treadpattern', 'season'],
+  ['dot'],
+  ['quantity', 'qty'],
+  ['price'],
+  ['additionalnote', 'description', 'note'],
+  ['category'],
+  ['link', 'drivelink'],
+  ['sortsize'],
+  ['rim'],
+];
+
+function tireIdentity(row) {
+  const size = String(row?.tire_size || '').toUpperCase().replace(/[^0-9X.]/g, '');
+  const brand = String(row?.brand || '').trim().toLowerCase();
+  return `${size}|${brand}`;
+}
+
+function pushSheetCell(data, sheetTab, headers, names, sheetRow, value, options = {}) {
+  if (!options.clear && (value === undefined || value === null || value === '')) return;
+  const update = sheetCell(sheetTab, headers, names, sheetRow, value === undefined || value === null ? '' : value);
+  if (update) data.push(update);
+}
+
 function mergeWebsiteSheetWithCopy(websiteRows, copyRows) {
   const copyById = new Map(copyRows.map((row) => [row.id, row]));
   return websiteRows.map((row) => {
@@ -312,13 +374,107 @@ function clearDevInventoryCache() {
   devInventoryCache = null;
 }
 
+function writeProductCells(data, tab, headers, sheetRow, values, clear) {
+  WEBSITE_PRODUCT_COLUMNS.forEach((names, index) => {
+    pushSheetCell(data, tab, headers, names, sheetRow, values[index], { clear });
+  });
+}
+
+async function matchWebsiteSheetToMarketplace(accessToken, websiteRows, marketplaceRows) {
+  const liveById = new Map(marketplaceRows.map((row) => [row.id, row]));
+  const websiteById = new Map(websiteRows.map((row) => [row.id, row]));
+  const byTab = new Map();
+  const queue = (row) => {
+    if (!row?.sheet_tab) return;
+    if (!byTab.has(row.sheet_tab)) byTab.set(row.sheet_tab, []);
+    byTab.get(row.sheet_tab).push(row);
+  };
+  marketplaceRows.forEach(queue);
+  websiteRows.forEach((row) => {
+    if (!liveById.has(row.id)) queue(row);
+  });
+
+  const data = [];
+  const removedIds = [];
+  let replaced = 0;
+  let quantities = 0;
+  let cleared = 0;
+  for (const [tab, tabRows] of byTab) {
+    const values = await readSpreadsheetTab(accessToken, LOCAL_WEBSITE_SHEET_ID, tab);
+    const headers = values[0] || [];
+    if (headerIndex(headers, 'size') < 0 || headerIndex(headers, 'brand') < 0) continue;
+    const seen = new Set();
+    tabRows.forEach((row) => {
+      if (seen.has(row.id)) return;
+      seen.add(row.id);
+      const live = liveById.get(row.id);
+      const website = websiteById.get(row.id);
+      if (!live) {
+        writeProductCells(data, tab, headers, row.sheet_row, WEBSITE_PRODUCT_COLUMNS.map(() => ''), true);
+        removedIds.push(row.id);
+        cleared += 1;
+        return;
+      }
+      if (!website || tireIdentity(website) !== tireIdentity(live)) {
+        const product = websiteProductFromMarketplace(live);
+        writeProductCells(data, tab, headers, row.sheet_row, [
+          product.tire_size,
+          product.brand,
+          product.model,
+          product.type,
+          product.dot,
+          product.current_stock,
+          product.selling_price || '',
+          product.note,
+          product.category,
+          product.drive_link,
+          product.size_label,
+          product.rim_size || '',
+        ], true);
+        replaced += 1;
+        return;
+      }
+      if (Number(website.current_stock) !== Number(live.current_stock)) {
+        pushSheetCell(data, tab, headers, ['quantity', 'qty'], row.sheet_row, live.current_stock);
+        quantities += 1;
+      }
+    });
+  }
+
+  for (let index = 0; index < data.length; index += 400) {
+    await sheetsFetch(
+      accessToken,
+      `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(LOCAL_WEBSITE_SHEET_ID)}/values:batchUpdate`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ valueInputOption: 'RAW', data: data.slice(index, index + 400) }),
+      },
+    );
+  }
+
+  if (replaced || quantities || cleared) {
+    console.info(`[EastCord inventory] Matched the website sheet to the marketplace sheet. Updated ${replaced} rows, ${quantities} quantities, cleared ${cleared}.`);
+  }
+  return { replaced, quantities, cleared, removedIds };
+}
+
 async function loadDevInventoryRows() {
   const config = getConfig();
   const accessToken = await getGoogleAccessToken(config);
   const rows = await pullSpreadsheetRows(accessToken, devSpreadsheetId());
   if (!isLocalWebsiteSheet()) return rows;
-  const copyRows = await pullSpreadsheetRows(accessToken, LOCAL_MARKETPLACE_COPY_ID);
-  const merged = mergeWebsiteSheetWithCopy(rows, copyRows);
+  const marketplaceRows = await pullSpreadsheetRows(accessToken, DEV_SPREADSHEET_ID);
+  let matched = { replaced: 0, quantities: 0, cleared: 0, removedIds: [] };
+  try {
+    matched = await matchWebsiteSheetToMarketplace(accessToken, rows, marketplaceRows);
+  } catch (error) {
+    console.error('[EastCord inventory] The website sheet was not matched to the marketplace sheet.', error.message);
+  }
+  const current = (matched.replaced || matched.quantities || matched.cleared)
+    ? await pullSpreadsheetRows(accessToken, LOCAL_WEBSITE_SHEET_ID)
+    : rows;
+  const merged = mergeWebsiteSheetWithCopy(current, marketplaceRows);
   let wrote = 0;
   try {
     wrote = await alignWebsiteQuantityToMarketplace(accessToken, merged);
@@ -326,13 +482,20 @@ async function loadDevInventoryRows() {
     console.error('[EastCord inventory] Marketplace quantities were not written to the website sheet.', error.message);
   }
   const synced = merged.map(({ website_stock, ...row }) => row);
-  if (wrote || !devSheetSynced) {
+  if (wrote || matched.replaced || matched.quantities || matched.cleared || !devSheetSynced) {
     try {
       await upsertDevInventoryRows(synced);
       devSheetSynced = true;
       console.info(`[EastCord inventory] Synced ${synced.length} website-sheet rows into the local inventory table.`);
     } catch (error) {
       console.error('[EastCord inventory] The website sheet was not saved to the local inventory table.', error.message);
+    }
+  }
+  if (matched.removedIds.length) {
+    try {
+      await deleteDevInventoryIds(matched.removedIds);
+    } catch (error) {
+      console.error('[EastCord inventory] Rows removed from the website sheet stayed in the local inventory table.', error.message);
     }
   }
   return synced;
@@ -479,6 +642,24 @@ async function upsertDevInventoryRows(rows) {
   }
 }
 
+async function deleteDevInventoryIds(ids) {
+  const config = getConfig();
+  if (!config.supabaseUrl || !config.supabaseServiceRoleKey) {
+    throw httpError(501, 'Supabase is not configured for the development inventory sync.');
+  }
+  const base = config.supabaseUrl.replace(/\/+$/, '');
+  for (let index = 0; index < ids.length; index += 80) {
+    const list = ids.slice(index, index + 80).map((id) => encodeURIComponent(id)).join(',');
+    const response = await fetch(`${base}/rest/v1/${DEV_TABLE}?id=in.(${list})`, {
+      method: 'DELETE',
+      headers: supabaseHeaders(config, { Prefer: 'return=minimal' }),
+    });
+    if (!response.ok) {
+      throw httpError(502, `Development inventory delete failed (${response.status}): ${await response.text()}`);
+    }
+  }
+}
+
 const SHEET_TEXT_COLUMNS = {
   tire_size: ['size'],
   brand: ['brand'],
@@ -614,7 +795,6 @@ async function updateDevSheetRow({
   currentStock,
   sellingPrice,
   fields = {},
-  includeLiveMarketplace = false,
 }) {
   if (!sheetTab || !sheetRow) {
     return { ok: false, skipped: true, reason: 'This development row has no sheet cell.' };
@@ -631,24 +811,15 @@ async function updateDevSheetRow({
   if (primary.ok) clearDevInventoryCache();
   if (!primary.ok || !isLocalWebsiteSheet() || currentStock === undefined) return primary;
 
-  const copy = await writeMarketplaceQuantity(accessToken, LOCAL_MARKETPLACE_COPY_ID, {
-    sheetTab,
-    sheetRow,
-    currentStock,
-  });
-  if (!includeLiveMarketplace) return { ...primary, copy };
-
   const marketplace = await writeMarketplaceQuantity(accessToken, DEV_SPREADSHEET_ID, {
     sheetTab,
     sheetRow,
     currentStock,
   });
-  const failed = [copy, marketplace].find((result) => !result.ok);
   return {
     ...primary,
-    ok: !failed,
-    reason: failed?.reason || primary.reason,
-    copy,
+    ok: marketplace.ok,
+    reason: marketplace.ok ? primary.reason : (marketplace.reason || 'The marketplace sheet quantity was not updated.'),
     marketplace,
   };
 }
@@ -777,9 +948,9 @@ async function findDevInventoryRow(id) {
   const values = await readTab(accessToken, located.sheetTab);
   const row = parseTab(located.sheetTab, values).find((item) => item.id === String(id).trim()) || null;
   if (!row || !isLocalWebsiteSheet()) return row;
-  const copyValues = await readSpreadsheetTab(accessToken, LOCAL_MARKETPLACE_COPY_ID, located.sheetTab);
-  const copy = parseTab(located.sheetTab, copyValues).find((item) => item.id === row.id) || null;
-  return copy ? mergeWebsiteSheetWithCopy([row], [copy])[0] : row;
+  const marketplaceValues = await readSpreadsheetTab(accessToken, DEV_SPREADSHEET_ID, located.sheetTab);
+  const marketplace = parseTab(located.sheetTab, marketplaceValues).find((item) => item.id === row.id) || null;
+  return marketplace ? mergeWebsiteSheetWithCopy([row], [marketplace])[0] : row;
 }
 
 function loadProjectEnv() {

@@ -1,5 +1,4 @@
 const { requireAdminUser } = require('./lib/admin-auth');
-const { isDevInventoryTable } = require('./lib/inventory-table');
 const {
   applyWebsiteEdits,
   appendInventoryHistory,
@@ -103,7 +102,7 @@ function parseSheetText(value, field) {
 }
 
 function usesWebsiteSheet() {
-  return isDevInventoryTable() && isLocalWebsiteSheet();
+  return isLocalWebsiteSheet();
 }
 
 function sortWebsiteInventory(a, b) {
@@ -252,7 +251,6 @@ async function updateWebsiteInventory(event, staff) {
       currentStock: currentStock?.value,
       sellingPrice: sellingPrice?.value,
       fields,
-      includeLiveMarketplace: currentStock?.value !== undefined,
     });
   } catch (error) {
     console.error('[EastCord admin] website sheet write failed.', error);
