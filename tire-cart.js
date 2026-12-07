@@ -722,7 +722,7 @@ async function startTireStripeCheckout() {
     button.disabled = true;
     button.textContent = 'Preparing Stripe checkout...';
   }
-  setCartMessage('Saving the order and opening Stripe test checkout...');
+  setCartMessage('Saving the order and opening Stripe checkout...');
 
   try {
     const token = await window.EastCordAccount?.getAccessToken?.();
