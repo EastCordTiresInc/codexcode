@@ -441,6 +441,12 @@ function getPricing() {
   };
 }
 
+function customerCartNote(item) {
+  const pricing = window.EastCordUsedTirePricing;
+  if (!pricing?.customerFacingNote) return '';
+  return pricing.customerFacingNote(item?.note, [item?.listPrice, item?.unitPrice]);
+}
+
 function renderTireCartItem(item) {
   const lineTotal = itemLineTotal(item);
   const markdown = Boolean(item.markdown) || getPricing().isMarkdownStock(item.maxStock);
@@ -452,11 +458,12 @@ function renderTireCartItem(item) {
     ? '<p class="tire-cart-markdown">15% off low-stock tire</p>'
     : '';
 
+  const note = customerCartNote(item);
   return `
     <article class="tire-cart-item${item.unavailable ? ' is-unavailable' : ''}${markdown ? ' is-markdown' : ''}">
       <div>
         <h3>${escapeHtml([item.brand, item.model, item.size].filter(Boolean).join(' '))}</h3>
-        ${item.note ? `<p>${escapeHtml(item.note)}</p>` : ''}
+        ${note ? `<p>${escapeHtml(note)}</p>` : ''}
         ${markdownNote}
         <dl class="tire-cart-item-summary">
           <div>

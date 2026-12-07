@@ -279,6 +279,8 @@ function normalizeInventoryRow(row) {
   const size = formatTireSizeLabel(tireSizeRaw, { width, profile, rim }, isFlotation) || clean(row.size_label) || tireSizeRaw;
   const season = clean(row.season) || clean(row.type);
   const title = [brand, size].filter(Boolean).join(' ');
+  const sellingPrice = parsePrice(row.selling_price);
+  const stockCount = parseStock(row.current_stock);
 
   return {
     id: row.id,
@@ -289,7 +291,7 @@ function normalizeInventoryRow(row) {
     model: clean(row.model),
     dot: clean(row.dot),
     dotSale: isOlderDot(row.dot),
-    note: clean(row.note),
+    note: customerFacingNote(clean(row.note), sellingPrice, stockCount),
     priceIsFinal: row.price_is_final === true || String(row.price_is_final || '').toLowerCase() === 'true',
     size,
     width,
@@ -298,8 +300,8 @@ function normalizeInventoryRow(row) {
     season,
     seasonKey: normalizeSeason(season),
     loadRating: '',
-    price: parsePrice(row.selling_price),
-    stock: parseStock(row.current_stock),
+    price: sellingPrice,
+    stock: stockCount,
     condition: '',
     details: clean(row.drive_link),
     syncedAt: null,
@@ -422,6 +424,14 @@ function normalizeSeason(value) {
   if (season === 's' || season.includes('summer')) return 'summer';
   if (season === 'as' || season === 'at' || season.includes('terrain') || season.includes('all')) return 'all-season';
   return season;
+}
+
+function customerFacingNote(note, setPrice, stock) {
+  const pricing = getPricing();
+  if (!pricing.customerFacingNote) return clean(note);
+  const count = pricing.listedSetCount?.(stock) || 0;
+  const unit = count && setPrice ? pricing.roundMoney(Number(setPrice) / count) : null;
+  return pricing.customerFacingNote(note, [setPrice, unit]);
 }
 
 function clean(value) {

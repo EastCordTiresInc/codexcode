@@ -283,13 +283,13 @@
         if (shop) shop.hidden = false;
         if (tireCartLink) tireCartLink.hidden = false;
         var pricing = document.createElement('script');
-        pricing.src = 'used-tire-pricing.js?v=4';
+        pricing.src = 'used-tire-pricing.js?v=5';
         pricing.onload = function () {
           var services = document.createElement('script');
           services.src = 'appointment-services.js?v=5';
           services.onload = function () {
             var cart = document.createElement('script');
-            cart.src = 'tire-cart.js?v=17';
+            cart.src = 'tire-cart.js?v=18';
             document.body.appendChild(cart);
           };
           document.body.appendChild(services);
