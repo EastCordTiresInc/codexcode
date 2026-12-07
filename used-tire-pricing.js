@@ -42,43 +42,8 @@
     return roundMoney((price * amount) / count);
   }
 
-  function moneyAmounts(text) {
-    const amounts = [];
-    const pattern = /\$\s*(\d+(?:\.\d{1,2})?)|(\d+(?:\.\d{1,2})?)\s*\$/g;
-    let match = pattern.exec(String(text || ''));
-    while (match) {
-      const amount = Number(match[1] || match[2]);
-      if (Number.isFinite(amount)) amounts.push(roundMoney(amount));
-      match = pattern.exec(String(text || ''));
-    }
-    return amounts;
-  }
-
-  function sameMoney(left, right) {
-    return Math.abs(left - right) < 0.02;
-  }
-
-  function customerFacingNote(note, prices) {
-    const text = String(note || '').replace(/\s+/g, ' ').trim();
-    if (!text) return '';
-    const allowed = (Array.isArray(prices) ? prices : [prices])
-      .map((value) => Number(value))
-      .filter((value) => Number.isFinite(value) && value > 0)
-      .map((value) => roundMoney(value));
-    const amounts = moneyAmounts(text);
-    if (!amounts.length) return text;
-    if (amounts.every((amount) => allowed.some((price) => sameMoney(price, amount)))) return text;
-
-    return text
-      .split(/\s*(?:\||;|\n)\s*|\.\s+|\s+(?=for\s+\d)/i)
-      .map((part) => part.trim())
-      .filter((part) => {
-        const partAmounts = moneyAmounts(part);
-        return part && !partAmounts.some((amount) => !allowed.some((price) => sameMoney(price, amount)));
-      })
-      .map((part) => part.replace(/^[\s,.:;\-–|]+|[\s,.:;\-–|]+$/g, '').trim())
-      .filter((part) => part && !/^(for|set|single|each|price|tires?|of)$/i.test(part))
-      .join('. ');
+  function customerFacingNote() {
+    return '';
   }
 
   root.EastCordUsedTirePricing = {
