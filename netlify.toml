@@ -25,6 +25,15 @@
   force = true
 
 [[redirects]]
+  from = "/tire-cart.js"
+  to = "/.netlify/functions/serve-tire-cart"
+  status = 200
+  force = true
+
+[functions."serve-tire-cart"]
+  included_files = ["tire-cart.js"]
+
+[[redirects]]
   from = "/used-tires"
   to = "/used-tires.html"
   status = 301

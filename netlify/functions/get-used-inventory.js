@@ -1,5 +1,6 @@
 const { inventoryTableName, isDevInventoryTable } = require('./lib/inventory-table');
 const { isLocalWebsiteSheet, pullDevInventoryRows } = require('./lib/dev-inventory-sheet');
+const { isShopFetch, notFound } = require('./lib/same-site-request');
 
 const LIVE_INVENTORY_SELECT = 'id,tire_size,rim_size,type,brand,current_stock,selling_price,drive_link,is_flotation,width,profile,wheel_size,size_label,season';
 const DEV_INVENTORY_SELECT = `${LIVE_INVENTORY_SELECT},model,dot,note,price_is_final,sheet_tab,sheet_row`;
@@ -8,6 +9,7 @@ exports.handler = async function getUsedInventory(event) {
   if (event.httpMethod !== 'GET') {
     return jsonResponse(405, { message: 'Method not allowed.' });
   }
+  if (!isShopFetch(event)) return notFound();
 
   const supabaseUrl = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || '';
   const supabaseAnonKey = process.env.VITE_SUPABASE_ANON_KEY || process.env.SUPABASE_ANON_KEY || '';

@@ -1,4 +1,5 @@
 /auth-config.js    /.netlify/functions/public-auth-config    200!
+/tire-cart.js      /.netlify/functions/serve-tire-cart        200!
 /used-tires    /used-tires.html    301!
 /used-tires/   /used-tires.html    301!
 /signup    /signup.html    301!
