@@ -19,6 +19,12 @@
   included_files = ["blog-post.html"]
 
 [[redirects]]
+  from = "/auth-config.js"
+  to = "/.netlify/functions/public-auth-config"
+  status = 200
+  force = true
+
+[[redirects]]
   from = "/used-tires"
   to = "/used-tires.html"
   status = 301

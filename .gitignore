@@ -3,6 +3,7 @@
 
 # Local secrets — never commit
 .env
+auth-config.js
 .env.local
 .env.*.local
 assets/.env

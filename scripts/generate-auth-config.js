@@ -63,19 +63,16 @@ if (supabaseAnonKey && !supabaseAnonKey.startsWith('eyJ')) {
   console.log('[EastCord] Supabase anon key loaded successfully.');
 }
 
+const host = String(process.env.URL || process.env.DEPLOY_PRIME_URL || '').toLowerCase();
+const localBuild = !host || /localhost|127\.0\.0\.1/.test(host);
 const config = {
   provider: 'supabase',
   supabaseUrl,
   supabaseAnonKey,
-  stripePublishableKey: pickEnv('VITE_STRIPE_PUBLISHABLE_KEY', 'STRIPE_PUBLIC_KEY'),
-  stripeTestMode: String(pickEnv('STRIPE_SECRET_KEY')).startsWith('sk_test_'),
-  googleApiKey: pickEnv('GOOGLE_API_KEY', 'VITE_GOOGLE_API_KEY'),
+  stripeTestMode: localBuild && String(pickEnv('STRIPE_SECRET_KEY')).startsWith('sk_test_'),
 };
 
 const output = `window.EASTCORD_AUTH_CONFIG = ${JSON.stringify(config, null, 2)};\n`;
 fs.writeFileSync(path.join(ROOT, 'auth-config.js'), output);
 
 console.log('[EastCord] Wrote auth-config.js');
-if (supabaseUrl) {
-  console.log(`[EastCord] Supabase URL: ${supabaseUrl}`);
-}
