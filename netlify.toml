@@ -434,25 +434,25 @@
 
 [[redirects]]
   from = "/blog/index.html"
-  to = "/blog/"
+  to = "/blog"
   status = 301
   force = true
 
 [[redirects]]
   from = "/blog-post.html"
-  to = "/blog/"
-  status = 301
-  force = true
-
-[[redirects]]
-  from = "/blog"
-  to = "/blog/"
+  to = "/blog"
   status = 301
   force = true
 
 [[redirects]]
   from = "/pay/:id"
   to = "/pay-appointment.html?booking=:id"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/blog"
+  to = "/blog/index.html"
   status = 200
   force = true
 
@@ -464,92 +464,14 @@
 
 [[redirects]]
   from = "/blog/:slug"
-  to = "/blog/:slug/"
-  status = 301
+  to = "/.netlify/functions/render-blog-post?slug=:slug"
+  status = 200
   force = true
 
 [[redirects]]
   from = "/blog/:slug/"
   to = "/.netlify/functions/render-blog-post?slug=:slug"
   status = 200
-  force = true
-
-[[redirects]]
-  from = "/proudly-canadian"
-  to = "/proudly-canadian/"
-  status = 301
-  force = true
-
-[[redirects]]
-  from = "/tire-size-guide"
-  to = "/tire-size-guide/"
-  status = 301
-  force = true
-
-[[redirects]]
-  from = "/guides/how-to-read-tire-size"
-  to = "/guides/how-to-read-tire-size/"
-  status = 301
-  force = true
-
-[[redirects]]
-  from = "/tire-season-guide"
-  to = "/tire-season-guide/"
-  status = 301
-  force = true
-
-[[redirects]]
-  from = "/guides/winter-vs-all-season-tires"
-  to = "/guides/winter-vs-all-season-tires/"
-  status = 301
-  force = true
-
-[[redirects]]
-  from = "/used-tire-buying-guide"
-  to = "/used-tire-buying-guide/"
-  status = 301
-  force = true
-
-[[redirects]]
-  from = "/guides/used-tire-buying-guide"
-  to = "/guides/used-tire-buying-guide/"
-  status = 301
-  force = true
-
-[[redirects]]
-  from = "/how-we-inspect-used-tires"
-  to = "/how-we-inspect-used-tires/"
-  status = 301
-  force = true
-
-[[redirects]]
-  from = "/guides/how-we-inspect-used-tires"
-  to = "/guides/how-we-inspect-used-tires/"
-  status = 301
-  force = true
-
-[[redirects]]
-  from = "/on-rim-vs-off-rim-tire-changeover"
-  to = "/on-rim-vs-off-rim-tire-changeover/"
-  status = 301
-  force = true
-
-[[redirects]]
-  from = "/terms-and-conditions"
-  to = "/terms-and-conditions/"
-  status = 301
-  force = true
-
-[[redirects]]
-  from = "/privacy-policy"
-  to = "/privacy-policy/"
-  status = 301
-  force = true
-
-[[redirects]]
-  from = "/cookie-policy"
-  to = "/cookie-policy/"
-  status = 301
   force = true
 
 [[headers]]
