@@ -12,7 +12,7 @@ const SITE_ORIGIN = 'https://eastcordtires.ca';
 const ACCOUNT_URL = `${SITE_ORIGIN}/account`;
 const APPOINTMENT_URL = `${SITE_ORIGIN}/appointment`;
 const CONFIRM_SIGNUP_URL = `${SITE_ORIGIN}/confirm-signup`;
-const RESET_PASSWORD_URL = `${SITE_ORIGIN}/reset-password.html`;
+const RESET_PASSWORD_URL = `${SITE_ORIGIN}/reset-password`;
 const WARRANTY_URL = `${SITE_ORIGIN}/public/docs/eastcord-used-tire-warranty-policy.pdf`;
 
 function buildHashedTokenActionUrl(baseUrl, tokenHash, type) {

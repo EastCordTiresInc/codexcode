@@ -182,7 +182,7 @@ The repo already has inventory UI logic in `auth.js` + `auth.css` (search, filte
 
 | Task | Details |
 |------|---------|
-| Create **`/used-tires.html`** | Inventory search page with `#inventory-list` |
+| Create **`/used-tires`** | Inventory search page with `#inventory-list` |
 | New **`inventory.js`** | Load from Supabase instead of `assets/inventory.json` |
 | Use **Supabase auth** | Same login as appointments (replace Netlify Identity cart path) |
 | Update links | Footer, chat, homepage CTAs → `/used-tires` |

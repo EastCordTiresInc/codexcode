@@ -134,13 +134,9 @@ function isInstallerCustomerPage() {
   const path = window.location.pathname.replace(/\/$/, '') || '/';
   return [
     '/account',
-    '/account.html',
     '/cart',
-    '/cart.html',
     '/appointment',
-    '/appointment.html',
     '/tire-cart',
-    '/tire-cart.html',
   ].includes(path);
 }
 
@@ -184,7 +180,7 @@ function syncStaffAdminNav(profile) {
     adminLink.href = '/admin';
     adminLink.setAttribute('data-staff-admin-link', '');
     adminLink.textContent = 'Admin';
-    if (/\/admin(?:\.html)?(?:[?#]|$)/.test(window.location.pathname)) {
+    if (/\/admin(?:[?#]|$)/.test(window.location.pathname)) {
       adminLink.setAttribute('aria-current', 'page');
     }
     const logoutButton = menu.querySelector('[data-logout-button]');
@@ -197,8 +193,6 @@ function authSwitchLinkSelector(page) {
   return [
     `a[href="/${page}"]`,
     `a[href="${page}"]`,
-    `a[href="/${page}.html"]`,
-    `a[href="${page}.html"]`,
   ].join(', ');
 }
 

@@ -84,7 +84,7 @@ Enable Supabase Email Auth. For preview testing, either disable email confirmati
 https://deploy-preview-48--updatedeastcord.netlify.app/login
 https://deploy-preview-48--updatedeastcord.netlify.app/account
 https://deploy-preview-48--updatedeastcord.netlify.app/cart
-https://deploy-preview-48--updatedeastcord.netlify.app/appointment.html
+https://deploy-preview-48--updatedeastcord.netlify.app/appointment
 ```
 
 Future production URLs:
@@ -93,7 +93,7 @@ Future production URLs:
 https://eastcordtires.ca/login
 https://eastcordtires.ca/account
 https://eastcordtires.ca/cart
-https://eastcordtires.ca/appointment.html
+https://eastcordtires.ca/appointment
 ```
 
 ## Stripe setup

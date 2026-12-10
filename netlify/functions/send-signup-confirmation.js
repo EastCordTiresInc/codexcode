@@ -57,7 +57,7 @@ function getSiteOrigin(event) {
   return `${proto}://${host}`.replace(/\/$/, '');
 }
 
-const PRODUCTION_CONFIRM_REDIRECT = 'https://eastcordtires.ca/account.html';
+const PRODUCTION_CONFIRM_REDIRECT = 'https://eastcordtires.ca/account';
 
 function getConfirmRedirectTo(event, requestedRedirect) {
   // Always send live confirmations to the production account page.
