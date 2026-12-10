@@ -53,7 +53,7 @@
         <h2>This article was not found.</h2>
         <p>That blog post is not on the EastCord site. It may have been unpublished or the link is out of date.</p>
         <div class="blog-empty-actions">
-          <a class="button button-primary" href="/blog">Back to blog</a>
+          <a class="button button-primary" href="/blog/">Back to blog</a>
           <a class="button button-secondary" href="/appointment">Book Appointment</a>
         </div>
       </div>
@@ -181,7 +181,7 @@
             ${blog.videoEmbedHtml ? blog.videoEmbedHtml(post.videoUrl) : ''}
             <div class="blog-post-content">${post.html || ''}</div>
             <div class="blog-post-actions">
-              <a class="button button-secondary" href="/blog">Back to blog</a>
+              <a class="button button-secondary" href="/blog/">Back to blog</a>
               <a class="button button-primary" href="/appointment">Book Appointment</a>
             </div>
           </div>
