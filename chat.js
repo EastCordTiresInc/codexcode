@@ -4,7 +4,7 @@ const chatThread = document.querySelector('[data-chat-thread]');
 const chatOptions = document.querySelector('[data-chat-options]');
 
 const inventoryLink = '/used-tires';
-const appointmentLink = '/appointment.html';
+const appointmentLink = '/appointment';
 const onRimGuideLink = '/on-rim-vs-off-rim-tire-changeover';
 const warrantyLink = 'https://eastcordtires.ca/public/docs/eastcord-used-tire-warranty-policy.pdf';
 const inquiryFormName = 'eastcord-inquiry';

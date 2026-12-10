@@ -104,15 +104,22 @@ function missingArticleHtml() {
         </div>`;
 }
 
-function renderPage(article, { title, description }) {
+function renderPage(article, { title, description, canonical }) {
   const template = readBlogTemplate();
-  return template
+  let page = template
     .replace('<title>Blog | EastCord Tires</title>', `<title>${title}</title>`)
     .replace(
       '<meta name="description" content="EastCord Tires blog article." />',
       `<meta name="description" content="${description}" />`,
     )
     .replace(/<article data-blog-post>[\s\S]*?<\/article>/, `<article data-blog-post>${article}</article>`);
+  if (canonical) {
+    page = page.replace(
+      /<link rel="canonical" href="[^"]*"\s*\/?>/,
+      `<link rel="canonical" href="${canonical}" />`,
+    );
+  }
+  return page;
 }
 
 function requestSlug(event) {
@@ -137,15 +144,20 @@ exports.handler = async (event) => {
   const slug = requestSlug(event);
   try {
     const post = await loadPublishedPost(slug);
+    const canonical = slug
+      ? `https://eastcordtires.ca/blog/${encodeURIComponent(slug)}/`
+      : 'https://eastcordtires.ca/blog/';
     if (!post) {
       return htmlResponse(404, renderPage(missingArticleHtml(), {
         title: 'Article not found | EastCord Tires',
         description: 'That blog post is not on the EastCord site.',
+        canonical: 'https://eastcordtires.ca/blog/',
       }));
     }
     return htmlResponse(200, renderPage(articleHtml(post), {
       title: `${escapeHtml(post.title)} | EastCord Tires`,
       description: escapeHtml(post.description || post.title),
+      canonical,
     }));
   } catch (error) {
     console.error('[EastCord blog] Article page failed.', error.message);

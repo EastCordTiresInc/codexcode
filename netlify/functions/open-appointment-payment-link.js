@@ -169,7 +169,7 @@ exports.handler = async (event) => {
         },
       },
       expires_at: expiresAt,
-      success_url: `${origin}/appointment-success.html?session_id={CHECKOUT_SESSION_ID}&paid=full`,
+      success_url: `${origin}/appointment-success?session_id={CHECKOUT_SESSION_ID}&paid=full`,
       cancel_url: `${origin}/pay/${bookingId}`,
       metadata: {
         order_type: 'appointment',

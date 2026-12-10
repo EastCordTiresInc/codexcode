@@ -797,7 +797,7 @@
   document.querySelector('[data-installer-logout]')?.addEventListener('click', async () => {
     const client = window.EastCordAccount?.getSupabaseClient?.();
     if (client) await client.auth.signOut();
-    window.location.href = '/login.html?redirect=/admin/job-photos';
+    window.location.href = '/login?redirect=/admin/job-photos';
   });
 
   els.list?.addEventListener('click', (event) => {

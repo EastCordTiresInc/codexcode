@@ -36,7 +36,7 @@ async function assertLayout(page, label) {
 async function openSearch(browser, viewport) {
   const page = await browser.newPage({ viewport });
   const issues = watchPage(page);
-  await page.goto(`${ORIGIN}/new-tires.html`, { waitUntil: 'networkidle', timeout: 60000 });
+  await page.goto(`${ORIGIN}/new-tires`, { waitUntil: 'networkidle', timeout: 60000 });
   await page.locator('#tireconnect select').first().waitFor({ timeout: 30000 });
   return { page, issues };
 }
@@ -175,7 +175,7 @@ async function verifyUsedTires(browser) {
   for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
     const page = await browser.newPage({ viewport });
     const issues = watchPage(page);
-    const response = await page.goto(`${ORIGIN}/used-tires.html`, { waitUntil: 'networkidle', timeout: 60000 });
+    const response = await page.goto(`${ORIGIN}/used-tires`, { waitUntil: 'networkidle', timeout: 60000 });
     assert.ok(response?.ok());
     assert.match(await page.locator('main').innerText(), /Used tire shopping is not available yet/i);
     await assertLayout(page, `used tires coming-soon page ${viewport.width}px`);

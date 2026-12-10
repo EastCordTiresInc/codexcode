@@ -1,7 +1,7 @@
 const assert = require('assert');
 const { chromium } = require('playwright');
 
-const SITE = process.env.SITE_URL || 'http://localhost:8888/new-tires.html';
+const SITE = process.env.SITE_URL || 'http://localhost:8888/new-tires';
 
 async function waitForText(locator, pattern, message) {
   await locator.waitFor({ state: 'visible', timeout: 10000 });

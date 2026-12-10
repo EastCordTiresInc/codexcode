@@ -167,8 +167,8 @@ exports.handler = async (event) => {
         },
         quantity: item.qty,
       })),
-      success_url: `${siteUrl}/new-tire-order-success.html?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${siteUrl}/new-tires.html`,
+      success_url: `${siteUrl}/new-tire-order-success?session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${siteUrl}/new-tires`,
       metadata: {
         order_type: 'new_tire',
         order_id: order.id,

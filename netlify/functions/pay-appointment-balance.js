@@ -125,8 +125,8 @@ exports.handler = async (event) => {
       },
       quantity: 1,
     }],
-    success_url: `${siteUrl}/appointment-success.html?session_id={CHECKOUT_SESSION_ID}&paid=balance`,
-    cancel_url: `${siteUrl}/account.html`,
+    success_url: `${siteUrl}/appointment-success?session_id={CHECKOUT_SESSION_ID}&paid=balance`,
+    cancel_url: `${siteUrl}/account`,
     metadata: {
       order_type: 'appointment_balance',
       supabase_booking_id: booking.id,

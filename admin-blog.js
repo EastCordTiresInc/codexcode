@@ -256,7 +256,7 @@
     });
     document.querySelector('[data-logout-button]')?.addEventListener('click', async () => {
       await window.EastCordAccount?.signOut?.();
-      window.location.href = '/login.html?redirect=/admin/blog';
+      window.location.href = '/login?redirect=/admin/blog';
     });
   }
 

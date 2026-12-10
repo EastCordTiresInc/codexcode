@@ -1,7 +1,7 @@
 (() => {
   const serviceAreaCities = new Set(['Milton', 'Oakville', 'Brampton', 'Mississauga']);
   const PENDING_APPOINTMENT_KEY = 'eastcord_pending_appointment_v1';
-  const APPOINTMENT_RESTORE_PATH = '/appointment.html';
+  const APPOINTMENT_RESTORE_PATH = '/appointment';
   const MIN_ADVANCE_MINUTES_MOBILE = 120;
   const MIN_ADVANCE_MINUTES_SHOP = 60;
   const NEW_TIRE_ARRIVAL_START_MINUTES = 13 * 60;
@@ -502,11 +502,11 @@
   }
 
   function getLoginRedirectUrl() {
-    return `/login.html?redirect=${encodeURIComponent(appointmentPageUrl({ restore: true }))}`;
+    return `/login?redirect=${encodeURIComponent(appointmentPageUrl({ restore: true }))}`;
   }
 
   function getSignupRedirectUrl() {
-    return `/signup.html?redirect=${encodeURIComponent(appointmentPageUrl({ restore: true }))}`;
+    return `/signup?redirect=${encodeURIComponent(appointmentPageUrl({ restore: true }))}`;
   }
 
   function updateAuthActionLinks() {
@@ -2008,7 +2008,7 @@
       }
       await window.EastCordAccount.saveCustomerCart('appointment', storedCart);
       clearPendingAppointmentDraft();
-      window.location.href = '/cart.html';
+      window.location.href = '/cart';
     } catch (error) {
       logDeveloperError('Appointment booking save failed.', error);
       showAppointmentMessage(error.message || 'Booking could not be saved. Please try again.');

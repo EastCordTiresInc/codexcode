@@ -2,27 +2,27 @@ const fs = require('fs');
 const path = require('path');
 
 const root = process.cwd();
-const APPOINTMENT_PAGE = '/appointment.html';
-const NEW_TIRES_PAGE = '/new-tires.html';
-const MIO_BOOKING_URL = '/appointment.html';
+const APPOINTMENT_PAGE = '/appointment';
+const NEW_TIRES_PAGE = '/new-tires';
+const MIO_BOOKING_URL = '/appointment';
 const MOBILE_MENU_SCRIPT = '<script src="mobile-menu.js?v=1" defer></script>';
 const extensions = new Set(['.html', '.js']);
 const skipDirs = new Set(['.git', 'node_modules', '.netlify']);
 
 const replacements = [
   [new RegExp(MIO_BOOKING_URL.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'), APPOINTMENT_PAGE],
-  [/href="\/appointment\.html"/g, 'href="/appointment.html"'],
-  [/href="\/#appointment"/g, 'href="/appointment.html"'],
-  [/href="index\.html#appointment"/g, 'href="/appointment.html"'],
+  [/href="\/appointment\.html"/g, 'href="/appointment"'],
+  [/href="\/#appointment"/g, 'href="/appointment"'],
+  [/href="index\.html#appointment"/g, 'href="/appointment"'],
   [/href="\/new-tires\.html"/g, `href="${NEW_TIRES_PAGE}"`],
   [/href="\/#new-tires"/g, `href="${NEW_TIRES_PAGE}"`],
   [/href="index\.html#new-tires"/g, `href="${NEW_TIRES_PAGE}"`],
   [/class="service-card new-tires-card" id="new-tires" href="\/new-tires\.html"/g, `class="service-card new-tires-card" id="new-tires" href="${NEW_TIRES_PAGE}"`],
   [/class="service-card new-tires-card" id="new-tires" href="\/#tire-brands"/g, `class="service-card new-tires-card" id="new-tires" href="${NEW_TIRES_PAGE}"`],
-  [/class="service-card changeover-card" id="appointment" href="\/appointment\.html"/g, 'class="service-card changeover-card" id="appointment" href="/appointment.html"'],
-  [/class="service-card changeover-card" id="appointment" href="\/#contact"/g, 'class="service-card changeover-card" id="appointment" href="/appointment.html"'],
-  [/href="\/appointment\.html"\s+target="_blank"\s+rel="noopener noreferrer"/g, 'href="/appointment.html"'],
-  [/href="\/appointment\.html"\s*\n\s*target="_blank"\s*\n\s*rel="noopener noreferrer"/g, 'href="/appointment.html"'],
+  [/class="service-card changeover-card" id="appointment" href="\/appointment\.html"/g, 'class="service-card changeover-card" id="appointment" href="/appointment"'],
+  [/class="service-card changeover-card" id="appointment" href="\/#contact"/g, 'class="service-card changeover-card" id="appointment" href="/appointment"'],
+  [/href="\/appointment\.html"\s+target="_blank"\s+rel="noopener noreferrer"/g, 'href="/appointment"'],
+  [/href="\/appointment\.html"\s*\n\s*target="_blank"\s*\n\s*rel="noopener noreferrer"/g, 'href="/appointment"'],
   [/\{ label: 'Book Appointment', href: appointmentLink, external: true \}/g, "{ label: 'Book Appointment', href: appointmentLink }"],
   [/including TireConnect for new tire orders and our appointment booking system for service bookings/g, 'including TireConnect for new tire orders and our appointment booking system for service bookings'],
   [/TireConnect, payment providers/g, 'TireConnect, payment providers'],

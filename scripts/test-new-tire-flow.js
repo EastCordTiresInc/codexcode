@@ -152,7 +152,7 @@ test('arrival rule holds across midnight, DST, and leap day', () => {
 
 test('appointment email link includes source and order id', () => {
   const orderId = '162acae5-a4e8-432b-956b-5cdbd22dbe10';
-  const url = `https://eastcordtires.ca/appointment.html?source=new-tires&newTireOrder=${encodeURIComponent(orderId)}#appointment-booking`;
+  const url = `https://eastcordtires.ca/appointment?source=new-tires&newTireOrder=${encodeURIComponent(orderId)}#appointment-booking`;
   assert.match(url, /source=new-tires/);
   assert.match(url, /newTireOrder=162acae5-a4e8-432b-956b-5cdbd22dbe10/);
 });

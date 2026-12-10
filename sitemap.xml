@@ -5,23 +5,23 @@
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://eastcordtires.ca/used-tires.html</loc>
+    <loc>https://eastcordtires.ca/used-tires</loc>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://eastcordtires.ca/new-tires.html</loc>
+    <loc>https://eastcordtires.ca/new-tires</loc>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://eastcordtires.ca/appointment.html</loc>
+    <loc>https://eastcordtires.ca/appointment</loc>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://eastcordtires.ca/local-installers.html</loc>
+    <loc>https://eastcordtires.ca/local-installers</loc>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://eastcordtires.ca/installer-application.html</loc>
+    <loc>https://eastcordtires.ca/installer-application</loc>
     <priority>0.5</priority>
   </url>
   <url>

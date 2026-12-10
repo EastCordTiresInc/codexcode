@@ -4,7 +4,7 @@ const path = require('path');
 const os = require('os');
 const { chromium } = require('playwright');
 
-const SITE = process.env.APPOINTMENT_TEST_URL || 'http://localhost:8888/appointment.html';
+const SITE = process.env.APPOINTMENT_TEST_URL || 'http://localhost:8888/appointment';
 
 async function selectService(page, id, options = {}) {
   if (String(id).startsWith('flat-') && await page.locator('[data-flat-repair-options]').isHidden()) {
@@ -156,7 +156,7 @@ async function main() {
     }]));
   });
   const cartPage = await cartContext.newPage();
-  await cartPage.goto(new URL('/cart.html', SITE).toString(), { waitUntil: 'networkidle' });
+  await cartPage.goto(new URL('/cart', SITE).toString(), { waitUntil: 'networkidle' });
   assert.strictEqual(await cartPage.locator('.cart-line-services li').count(), 3);
   assert.deepStrictEqual(await cartPage.locator('.cart-line-service-number').allTextContents(), ['1', '2', '3']);
   assert.match(await cartPage.locator('.cart-line-services').innerText(), /Off-rim swap × 2/);

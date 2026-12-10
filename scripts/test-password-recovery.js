@@ -59,7 +59,7 @@ async function createContext(browser) {
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
 
-    await page.goto(`${SITE}/login.html?redirect=%2Fappointment.html`, { waitUntil: 'networkidle' });
+    await page.goto(`${SITE}/login?redirect=%2Fappointment`, { waitUntil: 'networkidle' });
     let resetRequest = null;
     await page.route('**/.netlify/functions/send-password-reset', async (route) => {
       try {
@@ -78,7 +78,7 @@ async function createContext(browser) {
     const forgotLink = page.locator('.forgot-password-link');
     await forgotLink.waitFor({ state: 'visible' });
     assert.ok(await forgotLink.isVisible());
-    assert.match(await forgotLink.getAttribute('href'), /forgot-password(?:\.html)?\?redirect=%2Fappointment\.html/);
+    assert.match(await forgotLink.getAttribute('href'), /forgot-password(?:\.html)?\?redirect=%2Fappointment(?:\.html)?/);
     assert.ok(await page.evaluate(() => (
       document.documentElement.scrollWidth - document.documentElement.clientWidth
     )) <= 1);
@@ -95,7 +95,7 @@ async function createContext(browser) {
     ));
     assert.strictEqual(resetRequest?.email, 'customer@example.com');
 
-    await page.goto(`${SITE}/reset-password.html?redirect=%2Fappointment.html`, { waitUntil: 'networkidle' });
+    await page.goto(`${SITE}/reset-password?redirect=%2Fappointment`, { waitUntil: 'networkidle' });
     assert.strictEqual(await page.locator('[data-reset-password-form]').isHidden(), true);
     assert.match(await page.locator('[data-auth-message]').innerText(), /missing or has expired/i);
 
@@ -105,7 +105,7 @@ async function createContext(browser) {
     const recoveryPage = await recoveryContext.newPage();
     recoveryPage.on('pageerror', (error) => errors.push(error.message));
     await recoveryPage.goto(
-      `${SITE}/reset-password.html?code=recovery-test&redirect=%2Fappointment.html`,
+      `${SITE}/reset-password?code=recovery-test&redirect=%2Fappointment`,
       { waitUntil: 'networkidle' },
     );
     const resetForm = recoveryPage.locator('[data-reset-password-form]');
@@ -132,7 +132,7 @@ async function createContext(browser) {
     });
     assert.match(
       await recoveryPage.locator('[data-auth-message] a').getAttribute('href'),
-      /login(?:\.html)?\?redirect=%2Fappointment\.html/,
+      /login(?:\.html)?\?redirect=%2Fappointment(?:\.html)?/,
     );
     assert.ok(await recoveryPage.evaluate(() => (
       document.documentElement.scrollWidth - document.documentElement.clientWidth

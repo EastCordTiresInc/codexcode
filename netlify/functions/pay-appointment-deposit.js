@@ -451,8 +451,8 @@ exports.handler = async (event) => {
         },
         quantity: 1,
       })),
-      success_url: `${siteUrl}/appointment-success.html?session_id={CHECKOUT_SESSION_ID}&paid=${payInFull ? 'full' : 'deposit'}`,
-      cancel_url: `${siteUrl}/cart.html`,
+      success_url: `${siteUrl}/appointment-success?session_id={CHECKOUT_SESSION_ID}&paid=${payInFull ? 'full' : 'deposit'}`,
+      cancel_url: `${siteUrl}/cart`,
       metadata: {
         order_type: 'appointment',
         payment_choice: payInFull ? 'full' : 'deposit',

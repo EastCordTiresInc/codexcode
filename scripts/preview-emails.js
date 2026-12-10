@@ -3,8 +3,8 @@ const path = require('path');
 const { buildAuthEmail, ACCOUNT_URL, APPOINTMENT_URL, WARRANTY_URL } = require('../netlify/functions/lib/send-email');
 const { buildUsedTireReceipt } = require('../netlify/functions/lib/used-tire-receipt');
 
-const confirmUrl = 'https://eastcordtires.ca/account.html';
-const resetUrl = 'https://eastcordtires.ca/reset-password.html';
+const confirmUrl = 'https://eastcordtires.ca/account';
+const resetUrl = 'https://eastcordtires.ca/reset-password';
 const bookingUrl = `${APPOINTMENT_URL}?source=new-tires&newTireOrder=preview#appointment-booking`;
 
 const emails = [

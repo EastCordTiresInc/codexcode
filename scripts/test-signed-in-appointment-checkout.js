@@ -183,11 +183,11 @@ async function main() {
       }
     });
 
-    await page.goto(`${SITE}/login.html?redirect=%2Fappointment.html`, { waitUntil: 'networkidle' });
+    await page.goto(`${SITE}/login?redirect=%2Fappointment`, { waitUntil: 'networkidle' });
     await page.locator('input[name="Email"]').fill(TEST_EMAIL);
     await page.locator('input[name="Password"]').fill(TEST_PASSWORD);
     await Promise.all([
-      page.waitForURL((url) => url.pathname.endsWith('/appointment.html'), { timeout: 20000 }),
+      page.waitForURL((url) => url.pathname.endsWith('/appointment'), { timeout: 20000 }),
       page.locator('[data-login-form] button[type="submit"]').click(),
     ]);
     await page.waitForLoadState('networkidle');
@@ -300,7 +300,7 @@ async function main() {
     assert.ok(paid.stripe_session_id, 'The Stripe session id was not saved.');
     assert.strictEqual(Number(paid.total_with_hst), 192.1);
 
-    await page.goto(`${SITE}/account.html`, { waitUntil: 'networkidle' });
+    await page.goto(`${SITE}/account`, { waitUntil: 'networkidle' });
     await assertNoHorizontalOverflow(page, 'account appointment history');
     const history = page.locator('[data-booking-history]');
     await history.locator('.appointment-history-item').first().waitFor({ timeout: 20000 });

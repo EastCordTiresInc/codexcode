@@ -63,7 +63,7 @@ function head(url) {
       'This is your account for EastCord Tires at 600 Harrop Drive in Milton — inspected used tires, new tires, and installation at the shop.',
       'Confirm this email so we can save your orders, hold your bookings, and keep your receipts in one place.',
     ],
-    actionUrl: 'https://eastcordtires.ca/confirm-signup.html?token_hash=example&type=signup',
+    actionUrl: 'https://eastcordtires.ca/confirm-signup?token_hash=example&type=signup',
     actionLabel: 'Confirm your EastCord account',
   });
   const visibleConfirmText = confirmEmail.html.replace(/<a\b[^>]*>/gi, '<a>').replace(/<[^>]+>/g, ' ');
@@ -71,15 +71,15 @@ function head(url) {
   assert.match(confirmEmail.html, /600 Harrop Drive/);
   assert.match(confirmEmail.html, /Confirm your EastCord account/);
   assert.match(confirmEmail.html, /eastcord-logo-email\.png/);
-  assert.match(confirmEmail.html, /href="https:\/\/eastcordtires\.ca\/confirm-signup\.html/);
+  assert.match(confirmEmail.html, /href="https:\/\/eastcordtires\.ca\/confirm-signup/);
   assert.doesNotMatch(confirmEmail.html, /background:#ba151b/);
   assert.doesNotMatch(visibleConfirmText, /supabase\.co/i);
   assert.doesNotMatch(confirmEmail.html, /paste this link/i);
   assert.doesNotMatch(confirmEmail.text, /supabase\.co/i);
-  assert.match(confirmEmail.text, /https:\/\/eastcordtires\.ca\/confirm-signup\.html/);
+  assert.match(confirmEmail.text, /https:\/\/eastcordtires\.ca\/confirm-signup/);
 
   const hashedUrl = buildHashedTokenActionUrl(CONFIRM_SIGNUP_URL, 'example-token', 'signup');
-  assert.equal(hashedUrl, 'https://eastcordtires.ca/confirm-signup.html?token_hash=example-token&type=signup');
+  assert.equal(hashedUrl, 'https://eastcordtires.ca/confirm-signup?token_hash=example-token&type=signup');
   assert.doesNotMatch(hashedUrl, /supabase\.co/i);
   assert.ok(isDomainUnverifiedError('The eastcordtires.ca domain is not verified. You can only send testing emails to your own email address'));
   assert.ok(!isDomainUnverifiedError('Rate limit exceeded'));
@@ -123,7 +123,7 @@ function head(url) {
     bookingUrl.split('#')[0],
     RESET_PASSWORD_URL,
     `${SITE_ORIGIN}/reset-password`,
-    `${SITE_ORIGIN}/forgot-password.html`,
+    `${SITE_ORIGIN}/forgot-password`,
     WARRANTY_URL,
     ...extractUrls(linked),
     ...extractUrls(receipt.html),

@@ -11,7 +11,7 @@ const {
 
 const CONTACT_EMAIL = 'info@eastcordtires.ca';
 const CONTACT_PHONE = '365-822-5553';
-const ACCOUNT_URL = 'https://eastcordtires.ca/account.html';
+const ACCOUNT_URL = 'https://eastcordtires.ca/account';
 const WARRANTY_URL = 'https://eastcordtires.ca/public/docs/eastcord-used-tire-warranty-policy.pdf';
 const CUSTOMER_EMAIL_COLUMN = 'customer_confirmation_sent_at';
 const EASTCORD_EMAIL_COLUMN = 'eastcord_notification_sent_at';

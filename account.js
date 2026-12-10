@@ -103,7 +103,7 @@ function getSupabaseClient() {
   return window.eastcordSupabaseClient;
 }
 
-function getRedirectTarget(defaultTarget = '/account.html') {
+function getRedirectTarget(defaultTarget = '/account') {
   const params = new URLSearchParams(window.location.search);
   const candidate = params.get('redirect')
     || localStorage.getItem('eastcord_auth_redirect')
@@ -111,7 +111,7 @@ function getRedirectTarget(defaultTarget = '/account.html') {
   return candidate.startsWith('/') && !candidate.startsWith('//') ? candidate : defaultTarget;
 }
 
-function goToRedirectTarget(defaultTarget = '/account.html') {
+function goToRedirectTarget(defaultTarget = '/account') {
   const redirectTo = getRedirectTarget(defaultTarget);
   localStorage.removeItem('eastcord_auth_redirect');
   window.location.href = redirectTo;
@@ -151,7 +151,7 @@ function syncInstallerNav(profile) {
     element.hidden = installer;
     element.style.display = installer ? 'none' : '';
   });
-  document.querySelectorAll('a[href="/account"], a[href="/account.html"], a[data-installer-job-link]').forEach((link) => {
+  document.querySelectorAll('a[href="/account"], a[href="/account"], a[data-installer-job-link]').forEach((link) => {
     if (!link.dataset.customerHref) link.dataset.customerHref = link.getAttribute('href') || '/account';
     if (!link.dataset.customerLabel) link.dataset.customerLabel = link.textContent;
     if (installer) {
@@ -1238,12 +1238,12 @@ function renderPurchasedTires(orders) {
       : fulfillment === 'Installation' && isNew && ready
         ? `<div class="purchased-order-action">
           <div><strong>Your tires are in</strong><span>Book installation at 600 Harrop Drive · 8:00 AM–8:00 PM</span></div>
-          <a class="button button-primary" href="/appointment.html?source=new-tires&newTireOrder=${encodeURIComponent(order.id)}#appointment-booking">Book installation</a>
+          <a class="button button-primary" href="/appointment?source=new-tires&newTireOrder=${encodeURIComponent(order.id)}#appointment-booking">Book installation</a>
         </div>`
       : fulfillment === 'Installation' && isNew
       ? `<div class="purchased-order-action">
           <div><strong>Schedule installation</strong><span>First appointment is 1:00 PM the day after your order. Later days are 8:00 AM–8:00 PM.</span></div>
-          <a class="button button-primary" href="/appointment.html?source=new-tires&newTireOrder=${encodeURIComponent(order.id)}#appointment-booking">Book installation</a>
+          <a class="button button-primary" href="/appointment?source=new-tires&newTireOrder=${encodeURIComponent(order.id)}#appointment-booking">Book installation</a>
         </div>`
       : fulfillment === 'Installation'
         ? '<div class="purchased-order-action"><div><strong>Installation selected</strong><span>EastCord will confirm your next steps.</span></div></div>'
@@ -1271,9 +1271,9 @@ function getSignupEmailRedirectTo() {
   const origin = window.location.origin;
   // Always send production confirmations back to the live account page.
   if (/localhost|127\.0\.0\.1/i.test(origin)) {
-    return 'https://eastcordtires.ca/account.html';
+    return 'https://eastcordtires.ca/account';
   }
-  return new URL('/account.html', origin).toString();
+  return new URL('/account', origin).toString();
 }
 
 async function signupWithResendConfirmation({ fullName, email, phone, password }) {
@@ -1312,7 +1312,7 @@ async function signupWithResendConfirmation({ fullName, email, phone, password }
 }
 
 function getPasswordResetRedirectTo() {
-  return 'https://eastcordtires.ca/reset-password.html';
+  return 'https://eastcordtires.ca/reset-password';
 }
 
 async function requestPasswordReset(email) {
@@ -1481,7 +1481,7 @@ async function persistVerifiedAuthSession(data) {
 
 function goToSignedInAccount() {
   localStorage.removeItem('eastcord_auth_redirect');
-  window.location.replace('/account.html');
+  window.location.replace('/account');
 }
 
 async function confirmSignupFromEmailLink() {
@@ -1712,7 +1712,7 @@ async function signOutCustomer() {
   localStorage.removeItem(ACCOUNT_USED_TIRE_CART_KEY);
   localStorage.removeItem(getCustomerCartOwnerKey('appointment'));
   localStorage.removeItem(getCustomerCartOwnerKey('used_tire'));
-  window.location.href = '/login.html';
+  window.location.href = '/login';
 }
 
 function getAppointmentCartCount() {
@@ -1847,7 +1847,7 @@ function setCartCountText(selector, count) {
 }
 
 function ensureAppointmentCartCountSlots() {
-  document.querySelectorAll('.nav-carts a[href="/cart"], .nav-carts a[href="/cart.html"]').forEach((link) => {
+  document.querySelectorAll('.nav-carts a[href="/cart"], .nav-carts a[href="/cart"]').forEach((link) => {
     if (link.querySelector('[data-appointment-cart-count]')) return;
     const span = document.createElement('span');
     span.setAttribute('data-appointment-cart-count', '');
@@ -1994,7 +1994,7 @@ function setAuthMessage(message, type = '') {
 }
 
 function getLoginPageUrl() {
-  const redirectTarget = getRedirectTarget('/account.html');
+  const redirectTarget = getRedirectTarget('/account');
   return `/login?redirect=${encodeURIComponent(redirectTarget)}`;
 }
 
@@ -2067,7 +2067,7 @@ function bindAuthForms() {
       if (signupResult?.session) {
         setAuthMessage('Account created. Redirecting you back...', 'success');
         window.setTimeout(() => {
-          goToRedirectTarget('/account.html');
+          goToRedirectTarget('/account');
         }, 800);
         return;
       }
@@ -2108,14 +2108,14 @@ function bindAuthForms() {
         window.location.href = '/admin/job-photos';
         return;
       }
-      const redirectTarget = getRedirectTarget('/account.html');
-      const goingToAccount = redirectTarget === '/account.html' || redirectTarget === '/account';
+      const redirectTarget = getRedirectTarget('/account');
+      const goingToAccount = redirectTarget === '/account' || redirectTarget === '/account';
       if (isStaffAdminEmail(email) && goingToAccount) {
         localStorage.removeItem('eastcord_auth_redirect');
         window.location.href = '/admin';
         return;
       }
-      goToRedirectTarget('/account.html');
+      goToRedirectTarget('/account');
     } catch (error) {
       setAuthMessage(error.message || 'Login could not be completed.', 'error');
     }
@@ -2243,7 +2243,7 @@ function renderBookingHistory(bookings) {
         <footer class="appointment-history-payment">
           <div><span>Deposit due</span><strong>${money(booking.deposit_amount)}</strong></div>
           <div><span>Pay after service</span><strong>${money(booking.remaining_balance)}</strong></div>
-          <div><span>Next step</span><strong><a href="/cart.html">Pay deposit</a></strong></div>
+          <div><span>Next step</span><strong><a href="/cart">Pay deposit</a></strong></div>
         </footer>
       `;
     return `
@@ -2434,7 +2434,7 @@ async function hydrateAccountPage() {
       return;
     }
     if (!profile) {
-      accountPanel.innerHTML = '<p>Please log in to view your account.</p><p><a class="button button-primary" href="/login.html?redirect=/account.html">Log In</a></p>';
+      accountPanel.innerHTML = '<p>Please log in to view your account.</p><p><a class="button button-primary" href="/login?redirect=/account">Log In</a></p>';
       if (bookingPanel) bookingPanel.innerHTML = '';
       const purchasedPanel = document.querySelector('[data-purchased-tires]');
       if (purchasedPanel) purchasedPanel.innerHTML = renderPurchasedTiresPanel();

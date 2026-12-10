@@ -40,7 +40,8 @@ function genericOk() {
 function buildResetUrl(data) {
   const hashedToken = data?.properties?.hashed_token || '';
   if (!hashedToken) return '';
-  return buildHashedTokenActionUrl(RESET_PASSWORD_URL, hashedToken, 'recovery');
+  const resetPage = RESET_PASSWORD_URL.replace(/\.html$/, '');
+  return buildHashedTokenActionUrl(resetPage, hashedToken, 'recovery');
 }
 
 function buildResetEmail({ to, resetUrl }) {

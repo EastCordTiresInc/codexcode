@@ -3,6 +3,9 @@
   publish = "."
   functions = "netlify/functions"
 
+[build.processing.html]
+  pretty_urls = false
+
 [build.environment]
   SECRETS_SCAN_OMIT_KEYS = "SUPABASE_URL,VITE_SUPABASE_URL,VITE_SUPABASE_ANON_KEY"
 
@@ -34,168 +37,410 @@
   included_files = ["tire-cart.js"]
 
 [[redirects]]
-  from = "/used-tires"
-  to = "/used-tires.html"
+  from = "/admin-inventory-history.html"
+  to = "/admin/inventory/history"
   status = 301
   force = true
 
+
 [[redirects]]
-  from = "/used-tires/"
-  to = "/used-tires.html"
+  from = "/admin/inventory/history"
+  to = "/admin-inventory-history.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/admin-phone-appointments.html"
+  to = "/admin/phone-appointments"
   status = 301
   force = true
+
+
+[[redirects]]
+  from = "/admin/phone-appointments"
+  to = "/admin-phone-appointments.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/installer-application-success.html"
+  to = "/installer-application-success"
+  status = 301
+  force = true
+
+
+[[redirects]]
+  from = "/installer-application-success"
+  to = "/installer-application-success.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/new-tire-order-success.html"
+  to = "/new-tire-order-success"
+  status = 301
+  force = true
+
+
+[[redirects]]
+  from = "/new-tire-order-success"
+  to = "/new-tire-order-success.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/tire-reservation-success.html"
+  to = "/tire-reservation-success"
+  status = 301
+  force = true
+
+
+[[redirects]]
+  from = "/tire-reservation-success"
+  to = "/tire-reservation-success.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/appointment-cancelled.html"
+  to = "/appointment-cancelled"
+  status = 301
+  force = true
+
+
+[[redirects]]
+  from = "/appointment-cancelled"
+  to = "/appointment-cancelled.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/appointment-success.html"
+  to = "/appointment-success"
+  status = 301
+  force = true
+
+
+[[redirects]]
+  from = "/appointment-success"
+  to = "/appointment-success.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/installer-application.html"
+  to = "/installer-application"
+  status = 301
+  force = true
+
+
+[[redirects]]
+  from = "/installer-application"
+  to = "/installer-application.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/local-installers.html"
+  to = "/local-installers"
+  status = 301
+  force = true
+
+
+[[redirects]]
+  from = "/local-installers"
+  to = "/local-installers.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/forgot-password.html"
+  to = "/forgot-password"
+  status = 301
+  force = true
+
+
+[[redirects]]
+  from = "/forgot-password"
+  to = "/forgot-password.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/confirm-signup.html"
+  to = "/confirm-signup"
+  status = 301
+  force = true
+
+
+[[redirects]]
+  from = "/confirm-signup"
+  to = "/confirm-signup.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/reset-password.html"
+  to = "/reset-password"
+  status = 301
+  force = true
+
+
+[[redirects]]
+  from = "/reset-password"
+  to = "/reset-password.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/admin-job-photos.html"
+  to = "/admin/job-photos"
+  status = 301
+  force = true
+
+
+[[redirects]]
+  from = "/admin/job-photos"
+  to = "/admin-job-photos.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/admin-installers.html"
+  to = "/admin/installers"
+  status = 301
+  force = true
+
+
+[[redirects]]
+  from = "/admin/installers"
+  to = "/admin-installers.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/admin-calendar.html"
+  to = "/admin/calendar"
+  status = 301
+  force = true
+
+
+[[redirects]]
+  from = "/admin/calendar"
+  to = "/admin-calendar.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/admin-inventory.html"
+  to = "/admin/inventory"
+  status = 301
+  force = true
+
+
+[[redirects]]
+  from = "/admin/inventory"
+  to = "/admin-inventory.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/pay-appointment.html"
+  to = "/pay-appointment"
+  status = 301
+  force = true
+
+
+[[redirects]]
+  from = "/pay-appointment"
+  to = "/pay-appointment.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/admin-orders.html"
+  to = "/admin/orders"
+  status = 301
+  force = true
+
+
+[[redirects]]
+  from = "/admin/orders"
+  to = "/admin-orders.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/admin-blog.html"
+  to = "/admin/blog"
+  status = 301
+  force = true
+
+
+[[redirects]]
+  from = "/admin/blog"
+  to = "/admin-blog.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/used-tires.html"
+  to = "/used-tires"
+  status = 301
+  force = true
+
+
+[[redirects]]
+  from = "/used-tires"
+  to = "/used-tires.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/used-tire.html"
+  to = "/used-tire"
+  status = 301
+  force = true
+
 
 [[redirects]]
   from = "/used-tire"
   to = "/used-tire.html"
   status = 200
+  force = true
 
 [[redirects]]
-  from = "/used-tire/"
-  to = "/used-tire.html"
-  status = 200
+  from = "/new-tires.html"
+  to = "/new-tires"
+  status = 301
+  force = true
+
 
 [[redirects]]
   from = "/new-tires"
   to = "/new-tires.html"
-  status = 301
+  status = 200
   force = true
 
 [[redirects]]
-  from = "/new-tires/"
-  to = "/new-tires.html"
+  from = "/appointment.html"
+  to = "/appointment"
   status = 301
   force = true
 
+
 [[redirects]]
-  from = "/signup"
-  to = "/signup.html"
-  status = 301
+  from = "/appointment"
+  to = "/appointment.html"
+  status = 200
   force = true
 
 [[redirects]]
-  from = "/signup/"
-  to = "/signup.html"
+  from = "/tire-cart.html"
+  to = "/tire-cart"
   status = 301
   force = true
 
+
 [[redirects]]
-  from = "/login"
-  to = "/login.html"
-  status = 301
+  from = "/tire-cart"
+  to = "/tire-cart.html"
+  status = 200
   force = true
 
 [[redirects]]
-  from = "/login/"
-  to = "/login.html"
+  from = "/thank-you.html"
+  to = "/thank-you"
   status = 301
   force = true
+
+
+[[redirects]]
+  from = "/thank-you"
+  to = "/thank-you.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/account.html"
+  to = "/account"
+  status = 301
+  force = true
+
 
 [[redirects]]
   from = "/account"
   to = "/account.html"
-  status = 301
+  status = 200
   force = true
 
 [[redirects]]
-  from = "/account/"
-  to = "/account.html"
+  from = "/signup.html"
+  to = "/signup"
   status = 301
   force = true
+
+
+[[redirects]]
+  from = "/signup"
+  to = "/signup.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/login.html"
+  to = "/login"
+  status = 301
+  force = true
+
+
+[[redirects]]
+  from = "/login"
+  to = "/login.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/admin.html"
+  to = "/admin"
+  status = 301
+  force = true
+
 
 [[redirects]]
   from = "/admin"
   to = "/admin.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/cart.html"
+  to = "/cart"
+  status = 301
+  force = true
+
+
+[[redirects]]
+  from = "/cart"
+  to = "/cart.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/index.html"
+  to = "/"
   status = 301
   force = true
 
 [[redirects]]
-  from = "/admin/"
-  to = "/admin.html"
+  from = "/blog/index.html"
+  to = "/blog"
   status = 301
   force = true
 
 [[redirects]]
-  from = "/admin/calendar"
-  to = "/admin-calendar.html"
-  status = 301
-  force = true
-
-[[redirects]]
-  from = "/admin/calendar/"
-  to = "/admin-calendar.html"
-  status = 301
-  force = true
-
-[[redirects]]
-  from = "/admin/orders"
-  to = "/admin-orders.html"
-  status = 301
-  force = true
-
-[[redirects]]
-  from = "/admin/orders/"
-  to = "/admin-orders.html"
-  status = 301
-  force = true
-
-[[redirects]]
-  from = "/admin/inventory/history"
-  to = "/admin-inventory-history.html"
-  status = 301
-  force = true
-
-[[redirects]]
-  from = "/admin/inventory/history/"
-  to = "/admin-inventory-history.html"
-  status = 301
-  force = true
-
-[[redirects]]
-  from = "/admin/inventory"
-  to = "/admin-inventory.html"
-  status = 301
-  force = true
-
-[[redirects]]
-  from = "/admin/inventory/"
-  to = "/admin-inventory.html"
-  status = 301
-  force = true
-
-[[redirects]]
-  from = "/admin/blog"
-  to = "/admin-blog.html"
-  status = 301
-  force = true
-
-[[redirects]]
-  from = "/admin/blog/"
-  to = "/admin-blog.html"
-  status = 301
-  force = true
-
-[[redirects]]
-  from = "/admin/installers"
-  to = "/admin-installers.html"
-  status = 301
-  force = true
-
-[[redirects]]
-  from = "/admin/installers/"
-  to = "/admin-installers.html"
-  status = 301
-  force = true
-
-[[redirects]]
-  from = "/admin/job-photos"
-  to = "/admin-job-photos.html"
-  status = 301
-  force = true
-
-[[redirects]]
-  from = "/admin/job-photos/"
-  to = "/admin-job-photos.html"
+  from = "/blog-post.html"
+  to = "/blog"
   status = 301
   force = true
 
@@ -203,18 +448,6 @@
   from = "/pay/:id"
   to = "/pay-appointment.html?booking=:id"
   status = 200
-  force = true
-
-[[redirects]]
-  from = "/admin/phone-appointments"
-  to = "/admin-phone-appointments.html"
-  status = 301
-  force = true
-
-[[redirects]]
-  from = "/admin/phone-appointments/"
-  to = "/admin-phone-appointments.html"
-  status = 301
   force = true
 
 [[redirects]]
@@ -239,150 +472,6 @@
   from = "/blog/:slug/"
   to = "/.netlify/functions/render-blog-post?slug=:slug"
   status = 200
-  force = true
-
-[[redirects]]
-  from = "/cart"
-  to = "/cart.html"
-  status = 301
-  force = true
-
-[[redirects]]
-  from = "/cart/"
-  to = "/cart.html"
-  status = 301
-  force = true
-
-[[redirects]]
-  from = "/tire-cart"
-  to = "/tire-cart.html"
-  status = 301
-  force = true
-
-[[redirects]]
-  from = "/tire-cart/"
-  to = "/tire-cart.html"
-  status = 301
-  force = true
-
-[[redirects]]
-  from = "/appointment-success"
-  to = "/appointment-success.html"
-  status = 301
-  force = true
-
-[[redirects]]
-  from = "/appointment-success/"
-  to = "/appointment-success.html"
-  status = 301
-  force = true
-
-[[redirects]]
-  from = "/appointment-cancelled"
-  to = "/appointment-cancelled.html"
-  status = 301
-  force = true
-
-[[redirects]]
-  from = "/appointment-cancelled/"
-  to = "/appointment-cancelled.html"
-  status = 301
-  force = true
-
-[[redirects]]
-  from = "/local-installers"
-  to = "/local-installers.html"
-  status = 301
-  force = true
-
-[[redirects]]
-  from = "/local-installers/"
-  to = "/local-installers.html"
-  status = 301
-  force = true
-
-[[redirects]]
-  from = "/installer-application"
-  to = "/installer-application.html"
-  status = 301
-  force = true
-
-[[redirects]]
-  from = "/installer-application/"
-  to = "/installer-application.html"
-  status = 301
-  force = true
-
-[[redirects]]
-  from = "/installer-application-success"
-  to = "/installer-application-success.html"
-  status = 301
-  force = true
-
-[[redirects]]
-  from = "/installer-application-success/"
-  to = "/installer-application-success.html"
-  status = 301
-  force = true
-
-[[redirects]]
-  from = "/appointment"
-  to = "/appointment.html"
-  status = 301
-  force = true
-
-[[redirects]]
-  from = "/appointment/"
-  to = "/appointment.html"
-  status = 301
-  force = true
-
-[[redirects]]
-  from = "/forgot-password"
-  to = "/forgot-password.html"
-  status = 301
-  force = true
-
-[[redirects]]
-  from = "/forgot-password/"
-  to = "/forgot-password.html"
-  status = 301
-  force = true
-
-[[redirects]]
-  from = "/reset-password"
-  to = "/reset-password.html"
-  status = 301
-  force = true
-
-[[redirects]]
-  from = "/reset-password/"
-  to = "/reset-password.html"
-  status = 301
-  force = true
-
-[[redirects]]
-  from = "/confirm-signup"
-  to = "/confirm-signup.html"
-  status = 301
-  force = true
-
-[[redirects]]
-  from = "/confirm-signup/"
-  to = "/confirm-signup.html"
-  status = 301
-  force = true
-
-[[redirects]]
-  from = "/new-tire-order-success"
-  to = "/new-tire-order-success.html"
-  status = 301
-  force = true
-
-[[redirects]]
-  from = "/new-tire-order-success/"
-  to = "/new-tire-order-success.html"
-  status = 301
   force = true
 
 [[headers]]

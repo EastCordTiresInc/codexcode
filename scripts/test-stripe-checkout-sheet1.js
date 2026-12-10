@@ -151,8 +151,8 @@ async function main() {
         },
         quantity: 1,
       }],
-      success_url: 'https://eastcordtires.ca/tire-reservation-success.html?session_id={CHECKOUT_SESSION_ID}',
-      cancel_url: 'https://eastcordtires.ca/tire-cart.html',
+      success_url: 'https://eastcordtires.ca/tire-reservation-success?session_id={CHECKOUT_SESSION_ID}',
+      cancel_url: 'https://eastcordtires.ca/tire-cart',
       metadata: {
         order_type: 'used_tire',
         order_id: orderId,

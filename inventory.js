@@ -1319,7 +1319,7 @@ function renderUsedTireCard(item, cardIndex = 0, options = {}) {
       </div>
 
       <div class="used-tire-card-actions">
-        <a class="used-view-details" href="/used-tire.html?id=${encodeURIComponent(item.id)}">View details</a>
+        <a class="used-view-details" href="/used-tire?id=${encodeURIComponent(item.id)}">View details</a>
         <button
           class="used-tire-card-cta"
           type="button"
@@ -1450,13 +1450,13 @@ function handleTireCartAction(button) {
   addUsedTireToCart(item, qty);
 
   if (button.dataset.tireCartAction === 'reserve') {
-    window.location.href = '/tire-cart.html';
+    window.location.href = '/tire-cart';
     return;
   }
 
   button.textContent = 'Added';
   if (status) {
-    status.innerHTML = `Added to tire cart. <a href="/tire-cart.html">View tire cart</a>`;
+    status.innerHTML = `Added to tire cart. <a href="/tire-cart">View tire cart</a>`;
   }
 }
 
@@ -1568,7 +1568,7 @@ function renderUsedTireListRow(item, cardIndex = 0) {
         </label>
         <p class="used-list-total">Total <strong data-line-total>${escapeHtml(formatPrice(linePrice))}</strong></p>
         <div class="used-list-actions">
-          <a class="used-view-details" href="/used-tire.html?id=${encodeURIComponent(item.id)}">View details</a>
+          <a class="used-view-details" href="/used-tire?id=${encodeURIComponent(item.id)}">View details</a>
           <button
             class="used-tire-card-cta"
             type="button"
@@ -1589,7 +1589,7 @@ function renderUsedTireDetail(root) {
   if (!item) {
     root.innerHTML = `
       <p class="used-tire-detail-missing">That tire is not in the current list.</p>
-      <p><a href="/used-tires.html">Back to used tires</a></p>
+      <p><a href="/used-tires">Back to used tires</a></p>
     `;
     return;
   }
@@ -1629,7 +1629,7 @@ function renderUsedTireDetail(root) {
 
   root.innerHTML = `
     <article class="used-tire-detail">
-      <a class="used-tire-detail-back" href="/used-tires.html" aria-label="Back to used tires">
+      <a class="used-tire-detail-back" href="/used-tires" aria-label="Back to used tires">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M15 5 8 12l7 7"/></svg>
       </a>
       <div class="used-tire-detail-layout">

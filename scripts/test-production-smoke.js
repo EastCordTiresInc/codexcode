@@ -7,13 +7,13 @@ if (process.platform === 'win32') process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0'
 const ORIGIN = 'https://eastcordtires.ca';
 const PATHS = [
   '/',
-  '/new-tires.html',
-  '/appointment.html',
-  '/cart.html',
-  '/login.html',
-  '/forgot-password.html',
-  '/reset-password.html',
-  '/account.html',
+  '/new-tires',
+  '/appointment',
+  '/cart',
+  '/login',
+  '/forgot-password',
+  '/reset-password',
+  '/account',
 ];
 
 async function checkPage(browser, pathname, viewport) {
@@ -42,14 +42,14 @@ async function checkPage(browser, pathname, viewport) {
   assert.ok(overflow <= 1, `${pathname} has ${overflow}px horizontal overflow at ${viewport.width}px`);
   assert.deepStrictEqual(errors, [], `${pathname} browser errors: ${errors.join('; ')}`);
 
-  if (pathname === '/new-tires.html') {
+  if (pathname === '/new-tires') {
     await page.locator('#tireconnect').waitFor({ state: 'visible', timeout: 30000 });
     await page.waitForFunction(() => /HOW WOULD YOU LIKE TO SEARCH/i.test(
       document.querySelector('#tireconnect')?.innerText || '',
     ), null, { timeout: 30000 });
   }
 
-  if (pathname === '/appointment.html') {
+  if (pathname === '/appointment') {
     assert.strictEqual(await page.locator('[data-booking-step]').count(), 4);
     if (viewport.width <= 800) {
       const menu = page.locator('.menu-toggle');
@@ -61,16 +61,16 @@ async function checkPage(browser, pathname, viewport) {
     }
   }
 
-  if (pathname === '/cart.html') {
+  if (pathname === '/cart') {
     assert.ok(
       await page.locator('[data-stripe-test-note]').evaluate((note) => note.hidden),
       'Production cart enables test-card instructions.',
     );
   }
-  if (pathname === '/forgot-password.html') {
+  if (pathname === '/forgot-password') {
     assert.ok(await page.locator('[data-forgot-password-form]').isVisible());
   }
-  if (pathname === '/reset-password.html') {
+  if (pathname === '/reset-password') {
     assert.ok(await page.locator('[data-reset-password-form]').isHidden());
     assert.match(await page.locator('[data-auth-message]').innerText(), /missing or has expired/i);
   }

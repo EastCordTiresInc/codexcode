@@ -180,7 +180,7 @@
     const params = new URLSearchParams();
     params.set('source', 'new-tires');
     if (orderId) params.set('newTireOrder', orderId);
-    return `/appointment.html?${params.toString()}#appointment-booking`;
+    return `/appointment?${params.toString()}#appointment-booking`;
   }
 
   function startOfLocalDay(value = new Date()) {
@@ -2283,16 +2283,16 @@
   }
 
   function returnUrl() {
-    return `/new-tires.html${window.location.hash || selectedQuote?.hash || ''}`;
+    return `/new-tires${window.location.hash || selectedQuote?.hash || ''}`;
   }
 
   function updateAuthLinks() {
     const redirect = encodeURIComponent(returnUrl());
     document.querySelectorAll('[data-new-tire-login]').forEach((login) => {
-      login.href = `/login.html?redirect=${redirect}`;
+      login.href = `/login?redirect=${redirect}`;
     });
     document.querySelectorAll('[data-new-tire-signup]').forEach((signup) => {
-      signup.href = `/signup.html?redirect=${redirect}`;
+      signup.href = `/signup?redirect=${redirect}`;
     });
     try {
       localStorage.setItem('eastcord_auth_redirect', returnUrl());

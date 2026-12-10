@@ -2,7 +2,7 @@
 const assert = require('assert');
 const { chromium } = require('playwright');
 
-const SITE = 'https://eastcordtires.ca/appointment.html';
+const SITE = 'https://eastcordtires.ca/appointment';
 
 function dateAhead(days) {
   const date = new Date();
@@ -74,8 +74,8 @@ async function assertStep(page, index) {
     await page.locator('[data-login-required-block]').waitFor({ state: 'visible' });
     const loginHref = await page.locator('[data-appointment-login]').getAttribute('href');
     const signupHref = await page.locator('[data-appointment-signup]').getAttribute('href');
-    assert.match(String(loginHref || ''), /appointment\.html/);
-    assert.match(String(signupHref || ''), /appointment\.html/);
+    assert.match(String(loginHref || ''), /appointment(?:\.html)?/);
+    assert.match(String(signupHref || ''), /appointment(?:\.html)?/);
     assert.doesNotMatch(String(loginHref || ''), /new-tires/);
     assert.match(page.url(), /appointment/);
     const appointmentCartCount = await page.evaluate(() => (

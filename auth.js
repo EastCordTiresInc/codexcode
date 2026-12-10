@@ -321,7 +321,7 @@ async function startCheckout() {
   if (!currentUser) {
     const returnTo = '/?checkout=1#cart';
     localStorage.setItem(RETURN_KEY, returnTo);
-    window.location.href = `login.html?returnTo=${encodeURIComponent(returnTo)}`;
+    window.location.href = `/login?returnTo=${encodeURIComponent(returnTo)}`;
     return;
   }
 

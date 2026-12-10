@@ -880,10 +880,10 @@ exports.handler = async (event) => {
         quantity: 1,
       }] : []),
       ...(sendPaymentLink && stripeExpiresAt(new Date().toISOString()) ? { expires_at: stripeExpiresAt(new Date().toISOString()) } : {}),
-      success_url: `${siteUrl}/appointment-success.html?session_id={CHECKOUT_SESSION_ID}&paid=${payInFull ? 'full' : 'deposit'}`,
+      success_url: `${siteUrl}/appointment-success?session_id={CHECKOUT_SESSION_ID}&paid=${payInFull ? 'full' : 'deposit'}`,
       cancel_url: sendPaymentLink
         ? `${siteUrl}/`
-        : (phoneAppointment ? `${siteUrl}/admin/phone-appointments` : `${siteUrl}/cart.html`),
+        : (phoneAppointment ? `${siteUrl}/admin/phone-appointments` : `${siteUrl}/cart`),
       ...(phoneAppointment ? {
         branding_settings: {
           display_name: 'EastCord Tires',
