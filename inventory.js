@@ -58,9 +58,14 @@ async function init() {
   initPhotoLightbox();
   await Promise.all([loadInventory(), preloadPhotoCache()]);
   populateSearchOptions();
+  applyServerCatalogFilters();
   setSearchReadyState();
   renderMarkdownSection();
-  runSearch();
+  if (inventory.length || !hasServerInventoryList()) {
+    runSearch();
+  } else {
+    showResultsSection();
+  }
   startInventoryAutoRefresh();
   hydrateUsedTireCustomerCart().catch((error) => {
     console.warn('[EastCord inventory] Saved tire cart could not be loaded from the customer account.', error);
@@ -251,6 +256,10 @@ async function loadInventory(options = {}) {
   } catch (error) {
     console.error('[EastCord inventory] Could not load tire inventory from Supabase.', error);
     if (options.silent && inventory.length) return;
+    if (hasServerInventoryList()) {
+      setLoadStatus('Showing the saved listing. Live refresh did not finish.', 'info');
+      return;
+    }
     inventory = [];
     const message = /quota exceeded/i.test(error?.message || '')
       ? 'The inventory sheet is busy. Wait a minute, then refresh.'
@@ -891,6 +900,33 @@ function renderSoldOutMessage(summary) {
   }
 }
 
+function hasServerInventoryList() {
+  return Boolean(document.querySelector('#inventory-list a[href^="/used-tire?id="]'));
+}
+
+function applyServerCatalogFilters() {
+  const catalog = document.body?.dataset || {};
+  const season = catalog.catalogSeason || '';
+  const width = catalog.catalogWidth || '';
+  const profile = catalog.catalogProfile || '';
+  const rim = catalog.catalogRim || '';
+  if (!season && !width && !profile && !rim) return;
+
+  const elements = getElements();
+  if (season && elements.season) elements.season.value = season;
+  if (width && elements.width && [...elements.width.options].some((option) => option.value === width)) {
+    elements.width.value = width;
+    refreshDependentOptions('width');
+  }
+  if (profile && elements.profile && [...elements.profile.options].some((option) => option.value === profile)) {
+    elements.profile.value = profile;
+    refreshDependentOptions('profile');
+  }
+  if (rim && elements.rim && [...elements.rim.options].some((option) => option.value === rim)) {
+    elements.rim.value = rim;
+  }
+}
+
 function showResultsSection() {
   const { results } = getElements();
   if (results) results.hidden = false;
@@ -977,6 +1013,10 @@ function renderResults(products, summary = formatSearchSummary(getSearchFilters(
   }
 
   if (!list) return;
+
+  list.classList.remove('used-catalog-static');
+  const serverPages = document.querySelector('[data-server-inventory-pages]');
+  if (serverPages) serverPages.hidden = true;
 
   const view = getUsedTireView();
   syncUsedViewToggle(view);

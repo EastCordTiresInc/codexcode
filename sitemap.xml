@@ -9,6 +9,66 @@
     <priority>0.9</priority>
   </url>
   <url>
+    <loc>https://eastcordtires.ca/used-tires/season/winter</loc>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://eastcordtires.ca/used-tires/season/all-season</loc>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://eastcordtires.ca/used-tires/season/summer</loc>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://eastcordtires.ca/used-tires/size/235-55r19</loc>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://eastcordtires.ca/used-tires/size/225-65r17</loc>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://eastcordtires.ca/used-tires/size/205-55r16</loc>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://eastcordtires.ca/used-tires/size/255-45r20</loc>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://eastcordtires.ca/used-tires/size/255-45r19</loc>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://eastcordtires.ca/used-tires/size/235-65r17</loc>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://eastcordtires.ca/used-tires/size/235-60r18</loc>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://eastcordtires.ca/used-tires/size/245-35r20</loc>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://eastcordtires.ca/used-tires/size/225-60r17</loc>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://eastcordtires.ca/used-tires/size/245-40r18</loc>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://eastcordtires.ca/used-tires/size/255-40r21</loc>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://eastcordtires.ca/used-tires/size/225-55r18</loc>
+    <priority>0.6</priority>
+  </url>
+  <url>
     <loc>https://eastcordtires.ca/new-tires</loc>
     <priority>0.9</priority>
   </url>

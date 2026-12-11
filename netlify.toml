@@ -21,6 +21,9 @@
 [functions."render-blog-post"]
   included_files = ["blog-post.html"]
 
+[functions."render-used-tires"]
+  included_files = ["used-tires.html"]
+
 [[redirects]]
   from = "/auth-config.js"
   to = "/.netlify/functions/public-auth-config"
@@ -291,8 +294,38 @@
 
 
 [[redirects]]
+  from = "/used-tires/season/:season/page/:page"
+  to = "/.netlify/functions/render-used-tires"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/used-tires/season/:season"
+  to = "/.netlify/functions/render-used-tires"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/used-tires/size/:size/page/:page"
+  to = "/.netlify/functions/render-used-tires"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/used-tires/size/:size"
+  to = "/.netlify/functions/render-used-tires"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/used-tires/page/:page"
+  to = "/.netlify/functions/render-used-tires"
+  status = 200
+  force = true
+
+[[redirects]]
   from = "/used-tires"
-  to = "/used-tires.html"
+  to = "/.netlify/functions/render-used-tires"
   status = 200
   force = true
 

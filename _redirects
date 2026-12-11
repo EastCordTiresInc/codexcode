@@ -39,7 +39,12 @@
 /admin-blog.html    /admin/blog    301!
 /admin/blog    /admin-blog.html    200!
 /used-tires.html    /used-tires    301!
-/used-tires    /used-tires.html    200!
+/used-tires/season/:season/page/:page    /.netlify/functions/render-used-tires    200!
+/used-tires/season/:season    /.netlify/functions/render-used-tires    200!
+/used-tires/size/:size/page/:page    /.netlify/functions/render-used-tires    200!
+/used-tires/size/:size    /.netlify/functions/render-used-tires    200!
+/used-tires/page/:page    /.netlify/functions/render-used-tires    200!
+/used-tires    /.netlify/functions/render-used-tires    200!
 /used-tire.html    /used-tire    301!
 /used-tire    /used-tire.html    200!
 /new-tires.html    /new-tires    301!

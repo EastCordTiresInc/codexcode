@@ -231,7 +231,7 @@ function websiteProductFromMarketplace(row) {
     selling_price: sellingPrice,
     price_is_final: true,
     complete: Boolean(
-      row.tire_size && row.brand && row.model && row.type && row.dot
+      row.tire_size && row.brand && row.model && row.type
       && Number(row.current_stock) > 0
       && sellingPrice
       && row.drive_link
@@ -293,13 +293,14 @@ function websiteRowIsComplete(headers, row) {
     headerIndex(headers, 'brand'),
     headerIndex(headers, 'model'),
     headerIndex(headers, 'treadpattern', 'season'),
-    headerIndex(headers, 'dot'),
     quantityColumnIndex(headers),
     headerIndex(headers, 'price'),
     headerIndex(headers, 'link', 'drivelink'),
-    headerIndex(headers, 'rim'),
   ];
-  return required.every((index) => index >= 0 && cell(row, index));
+  if (!required.every((index) => index >= 0 && cell(row, index))) return false;
+  const rimIndex = headerIndex(headers, 'rim');
+  if (rimIndex >= 0 && !cell(row, rimIndex)) return false;
+  return true;
 }
 
 function parseTab(title, values) {
