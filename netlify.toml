@@ -467,13 +467,25 @@
 
 [[redirects]]
   from = "/blog/index.html"
-  to = "/blog"
+  to = "/blog/"
   status = 301
   force = true
 
 [[redirects]]
   from = "/blog-post.html"
-  to = "/blog"
+  to = "/blog/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/blog-post"
+  to = "/blog/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/blog-post/"
+  to = "/blog/"
   status = 301
   force = true
 
@@ -506,6 +518,68 @@
   to = "/.netlify/functions/render-blog-post?slug=:slug"
   status = 200
   force = true
+
+# These paths send the non-canonical address to the canonical one.
+# A slash redirect in [[redirects]] loops because Netlify treats /path and /path/ as the same rule.
+[[edge_functions]]
+  function = "canonical-redirect"
+  path = "/blog"
+
+[[edge_functions]]
+  function = "canonical-redirect"
+  path = "/blog/*"
+
+[[edge_functions]]
+  function = "canonical-redirect"
+  path = "/guides/*"
+
+[[edge_functions]]
+  function = "canonical-redirect"
+  path = "/cookie-policy"
+
+[[edge_functions]]
+  function = "canonical-redirect"
+  path = "/how-we-inspect-used-tires"
+
+[[edge_functions]]
+  function = "canonical-redirect"
+  path = "/on-rim-vs-off-rim-tire-changeover"
+
+[[edge_functions]]
+  function = "canonical-redirect"
+  path = "/privacy-policy"
+
+[[edge_functions]]
+  function = "canonical-redirect"
+  path = "/proudly-canadian"
+
+[[edge_functions]]
+  function = "canonical-redirect"
+  path = "/terms-and-conditions"
+
+[[edge_functions]]
+  function = "canonical-redirect"
+  path = "/tire-season-guide"
+
+[[edge_functions]]
+  function = "canonical-redirect"
+  path = "/tire-size-guide"
+
+[[edge_functions]]
+  function = "canonical-redirect"
+  path = "/used-tire-buying-guide"
+
+[[edge_functions]]
+  function = "canonical-redirect"
+  path = "/login"
+
+[[edge_functions]]
+  function = "canonical-redirect"
+  path = "/signup"
+
+[[edge_functions]]
+  function = "canonical-redirect"
+  path = "/forgot-password"
 
 [[headers]]
   for = "/assets/*"

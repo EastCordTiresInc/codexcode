@@ -103,17 +103,47 @@ function getSupabaseClient() {
   return window.eastcordSupabaseClient;
 }
 
+function safeRedirectPath(value) {
+  const text = String(value || '').trim();
+  return text.startsWith('/') && !text.startsWith('//') ? text : '';
+}
+
+function readAuthRedirectCookie() {
+  const match = document.cookie.match(/(?:^|; )eastcord_auth_redirect=([^;]*)/);
+  if (!match) return '';
+  try {
+    return safeRedirectPath(decodeURIComponent(match[1]));
+  } catch (error) {
+    return '';
+  }
+}
+
+function clearAuthRedirectCookie() {
+  document.cookie = 'eastcord_auth_redirect=; Path=/; Max-Age=0; SameSite=Lax';
+}
+
+function clearStoredAuthRedirect() {
+  localStorage.removeItem('eastcord_auth_redirect');
+  clearAuthRedirectCookie();
+}
+
 function getRedirectTarget(defaultTarget = '/account') {
   const params = new URLSearchParams(window.location.search);
-  const candidate = params.get('redirect')
-    || localStorage.getItem('eastcord_auth_redirect')
+  const fromCookie = readAuthRedirectCookie();
+  if (fromCookie && !localStorage.getItem('eastcord_auth_redirect')) {
+    localStorage.setItem('eastcord_auth_redirect', fromCookie);
+  }
+  if (fromCookie) clearAuthRedirectCookie();
+  const candidate = safeRedirectPath(params.get('redirect'))
+    || fromCookie
+    || safeRedirectPath(localStorage.getItem('eastcord_auth_redirect'))
     || defaultTarget;
   return candidate.startsWith('/') && !candidate.startsWith('//') ? candidate : defaultTarget;
 }
 
 function goToRedirectTarget(defaultTarget = '/account') {
   const redirectTo = getRedirectTarget(defaultTarget);
-  localStorage.removeItem('eastcord_auth_redirect');
+  clearStoredAuthRedirect();
   window.location.href = redirectTo;
 }
 
@@ -592,6 +622,7 @@ function clearCartStorage() {
 
   removeStorageKeys(localStorage, localKeysBefore);
   removeStorageKeys(sessionStorage, sessionKeysBefore);
+  clearAuthRedirectCookie();
   lastWrittenAppointmentCart = [];
   localStorage.setItem(CART_KEY, '[]');
   try {
@@ -1474,7 +1505,7 @@ async function persistVerifiedAuthSession(data) {
 }
 
 function goToSignedInAccount() {
-  localStorage.removeItem('eastcord_auth_redirect');
+  clearStoredAuthRedirect();
   window.location.replace('/account');
 }
 
@@ -2098,14 +2129,14 @@ function bindAuthForms() {
       const email = String(formData.get('Email') || session?.user?.email || '').trim().toLowerCase();
       const role = session?.user?.app_metadata?.role || session?.user?.user_metadata?.role;
       if (role === 'installer') {
-        localStorage.removeItem('eastcord_auth_redirect');
+        clearStoredAuthRedirect();
         window.location.href = '/admin/job-photos';
         return;
       }
       const redirectTarget = getRedirectTarget('/account');
       const goingToAccount = redirectTarget === '/account' || redirectTarget === '/account';
       if (isStaffAdminEmail(email) && goingToAccount) {
-        localStorage.removeItem('eastcord_auth_redirect');
+        clearStoredAuthRedirect();
         window.location.href = '/admin';
         return;
       }

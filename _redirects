@@ -66,8 +66,10 @@
 /cart.html    /cart    301!
 /cart    /cart.html    200!
 /index.html    /    301!
-/blog/index.html    /blog    301!
-/blog-post.html    /blog    301!
+/blog/index.html    /blog/    301!
+/blog-post.html    /blog/    301!
+/blog-post    /blog/    301!
+/blog-post/    /blog/    301!
 /pay/:id    /pay-appointment.html?booking=:id    200!
 /blog    /blog/index.html    200!
 /blog/    /blog/index.html    200!
