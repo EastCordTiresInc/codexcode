@@ -473,33 +473,39 @@ async function updateInventory(supabaseAdmin, event) {
     return json(500, { message: 'Inventory could not be updated right now.' });
   }
 
-  if (!updated) {
+  const saved = updated || (nextStock === 0
+    ? { ...existing, ...payload, current_stock: 0 }
+    : null);
+
+  if (!saved) {
     return json(500, { message: 'Inventory update did not return the saved row.' });
   }
 
   let sheetSync = { ok: true, updated: [], skipped: [] };
   try {
     sheetSync = await applyAdminInventoryUpdateToSheet({
-      id: updated.id,
-      opening_qty: updated.opening_qty,
-      add_qty: updated.add_qty,
-      remove_qty: updated.remove_qty,
-      current_stock: updated.current_stock,
-      selling_price: updated.selling_price,
+      id: saved.id,
+      opening_qty: saved.opening_qty,
+      add_qty: saved.add_qty,
+      remove_qty: saved.remove_qty,
+      current_stock: saved.current_stock,
+      selling_price: saved.selling_price,
     });
   } catch (error) {
     console.error('[EastCord admin] sheet write-back failed.', error);
     sheetSync = {
       ok: false,
-      skipped: [{ id: updated.id, reason: error.message || 'Google Sheets write failed.' }],
+      skipped: [{ id: saved.id, reason: error.message || 'Google Sheets write failed.' }],
     };
   }
 
   return json(200, {
-    message: sheetSync.ok
-      ? 'Inventory updated in Supabase and Google Sheets.'
-      : 'Inventory updated in Supabase. Google Sheets sync had a problem.',
-    item: updated,
+    message: nextStock === 0
+      ? 'That tire is out of stock and was moved out of the inventory table.'
+      : (sheetSync.ok
+        ? 'Inventory updated in Supabase and Google Sheets.'
+        : 'Inventory updated in Supabase. Google Sheets sync had a problem.'),
+    item: saved,
     sheetSync,
   });
 }

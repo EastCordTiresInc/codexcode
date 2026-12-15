@@ -278,13 +278,14 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="/auth-config.js?v=3"></script>
     <script src="/account.js?v=75"></script>
+    <script src="/used-tire-slug.js?v=1"></script>
     <script>
       (function () {
         var status = document.querySelector('[data-inventory-load-status]');
         if (status) status.textContent = 'Connecting to inventory...';
 
         var inventory = document.createElement('script');
-        inventory.src = '/inventory.js?v=96';
+        inventory.src = '/inventory.js?v=97';
 
         var pricing = document.createElement('script');
         pricing.src = '/used-tire-pricing.js?v=6';

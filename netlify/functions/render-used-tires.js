@@ -100,7 +100,7 @@ function listHtml(items, emptyMessage) {
   }
   return `<ul class="used-catalog-static-list">${items.map((item) => `
     <li>
-      <a href="/used-tire?id=${encodeURIComponent(item.id)}">
+      <a href="/used-tire/${escapeHtml(item.slug)}">
         <span class="used-catalog-static-size">${escapeHtml(item.size)}</span>
         <span class="used-catalog-static-brand">${escapeHtml(item.brand)}</span>
         <span class="used-catalog-static-season">${escapeHtml(item.season)}</span>

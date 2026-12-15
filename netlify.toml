@@ -24,6 +24,141 @@
 [functions."render-used-tires"]
   included_files = ["used-tires.html"]
 
+[functions."render-used-tire"]
+  included_files = ["used-tire.html", "used-tire-slug.js"]
+
+[[redirects]]
+  from = "/netlify/functions/*"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/netlify/edge-functions/*"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/supabase/*"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/scripts/*"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/docs/*"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/inventory/*"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/package.json"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/package-lock.json"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/netlify.toml"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/README.md"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/cart-debug.js"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/demo-payment.js"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/demo-payment.html"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/demo-payment.css"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/demo-payment-success.js"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/demo-payment-success.html"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/widget-test-app.js"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/widget-test.html"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/widget-test.css"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/EastCord-used-tire-upload-instructions.txt"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/EastCord-used-tire-upload-template.xlsx"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/used-tire-photos-need-access.txt"
+  to = "/404.html"
+  status = 404
+  force = true
+
 [[redirects]]
   from = "/auth-config.js"
   to = "/.netlify/functions/public-auth-config"
@@ -335,10 +470,15 @@
   status = 301
   force = true
 
+[[redirects]]
+  from = "/used-tire/:slug"
+  to = "/.netlify/functions/render-used-tire"
+  status = 200
+  force = true
 
 [[redirects]]
   from = "/used-tire"
-  to = "/used-tire.html"
+  to = "/.netlify/functions/render-used-tire"
   status = 200
   force = true
 
@@ -580,6 +720,11 @@
 [[edge_functions]]
   function = "canonical-redirect"
   path = "/forgot-password"
+
+# Opening a script address in the browser is a page visit. The cart and other pages still load these files as scripts.
+[[edge_functions]]
+  function = "hide-script-pages"
+  path = "/*.js"
 
 [[headers]]
   for = "/assets/*"

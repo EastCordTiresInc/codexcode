@@ -221,7 +221,10 @@ async function loadInventory(options = {}) {
 
   try {
     const data = await fetchInventoryRows();
-    inventory = (data || []).map(normalizeInventoryRow).filter(Boolean);
+    const rows = (data || []).map(normalizeInventoryRow).filter(Boolean);
+    inventory = window.EastcordTireSlug?.assignTireSlugs
+      ? window.EastcordTireSlug.assignTireSlugs(rows)
+      : rows;
     const inStockInventory = inventory.filter(isInStock);
     const searchableCount = inStockInventory.filter((item) => item.width && item.profile && item.rim).length;
 
@@ -900,8 +903,13 @@ function renderSoldOutMessage(summary) {
   }
 }
 
+function tireDetailHref(item) {
+  if (item?.slug) return `/used-tire/${item.slug}`;
+  return `/used-tire?id=${encodeURIComponent(item.id)}`;
+}
+
 function hasServerInventoryList() {
-  return Boolean(document.querySelector('#inventory-list a[href^="/used-tire?id="]'));
+  return Boolean(document.querySelector('#inventory-list a[href^="/used-tire/"]'));
 }
 
 function applyServerCatalogFilters() {
@@ -1359,7 +1367,7 @@ function renderUsedTireCard(item, cardIndex = 0, options = {}) {
       </div>
 
       <div class="used-tire-card-actions">
-        <a class="used-view-details" href="/used-tire?id=${encodeURIComponent(item.id)}">View details</a>
+        <a class="used-view-details" href="${escapeHtml(tireDetailHref(item))}">View details</a>
         <button
           class="used-tire-card-cta"
           type="button"
@@ -1608,7 +1616,7 @@ function renderUsedTireListRow(item, cardIndex = 0) {
         </label>
         <p class="used-list-total">Total <strong data-line-total>${escapeHtml(formatPrice(linePrice))}</strong></p>
         <div class="used-list-actions">
-          <a class="used-view-details" href="/used-tire?id=${encodeURIComponent(item.id)}">View details</a>
+          <a class="used-view-details" href="${escapeHtml(tireDetailHref(item))}">View details</a>
           <button
             class="used-tire-card-cta"
             type="button"
@@ -1623,10 +1631,20 @@ function renderUsedTireListRow(item, cardIndex = 0) {
   `;
 }
 
+function tireSlugFromLocation() {
+  const path = window.location.pathname.replace(/\/+$/, '');
+  const match = path.match(/^\/used-tire\/([^/]+)$/);
+  return match ? decodeURIComponent(match[1]) : '';
+}
+
 function renderUsedTireDetail(root) {
   const id = new URLSearchParams(window.location.search).get('id');
-  const item = inventory.find((entry) => sameTireId(entry.id, id));
+  const slug = tireSlugFromLocation();
+  const item = inventory.find((entry) => (
+    slug ? entry.slug === slug : sameTireId(entry.id, id)
+  ));
   if (!item) {
+    if (root.querySelector('article.used-tire-detail')) return;
     root.innerHTML = `
       <p class="used-tire-detail-missing">That tire is not in the current list.</p>
       <p><a href="/used-tires">Back to used tires</a></p>

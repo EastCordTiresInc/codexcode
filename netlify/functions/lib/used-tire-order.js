@@ -26,6 +26,19 @@ function getOrderItems(order) {
   return Array.isArray(order?.items) ? order.items : [];
 }
 
+async function restoreOutOfStockTire(supabaseAdmin, inventoryId, qty) {
+  const { data, error } = await supabaseAdmin.rpc('restore_out_of_stock_used_tire', {
+    source_table: inventoryTableName(),
+    tire_id: String(inventoryId),
+    next_stock: qty,
+  });
+  if (error) {
+    if (error.code === 'PGRST202') return { row: null, error: null };
+    return { row: null, error };
+  }
+  return { row: data || null, error: null };
+}
+
 function normalizeSaleItems(items) {
   if (!Array.isArray(items)) return [];
   return items
@@ -53,11 +66,20 @@ async function applyUsedTireInventorySale({ supabaseAdmin, items, restore = fals
     if (stockError) {
       return { ok: false, statusCode: 500, message: stockError.message, error: stockError };
     }
+    let returnedFromOutOfStock = false;
+    if (!row && restore) {
+      const restored = await restoreOutOfStockTire(supabaseAdmin, item.inventoryId, item.qty);
+      if (restored.error) {
+        return { ok: false, statusCode: 500, message: restored.error.message, error: restored.error };
+      }
+      row = restored.row;
+      returnedFromOutOfStock = Boolean(row);
+    }
     if (!row) {
       return { ok: false, statusCode: 404, message: `Inventory id ${item.inventoryId} was not found.` };
     }
 
-    const currentStock = Math.max(0, Number(row.current_stock) || 0);
+    const currentStock = returnedFromOutOfStock ? 0 : Math.max(0, Number(row.current_stock) || 0);
     const signedQty = restore ? -item.qty : item.qty;
     if (!restore && currentStock < item.qty) {
       return {
@@ -68,15 +90,17 @@ async function applyUsedTireInventorySale({ supabaseAdmin, items, restore = fals
     }
 
     const nextStock = Math.max(0, currentStock - signedQty);
-    const { error: updateStockError } = await supabaseAdmin
-      .from(inventoryTableName())
-      .update(devInventory
-        ? { current_stock: nextStock, updated_at: new Date().toISOString() }
-        : { current_stock: nextStock })
-      .eq('id', item.inventoryId);
+    if (!returnedFromOutOfStock) {
+      const { error: updateStockError } = await supabaseAdmin
+        .from(inventoryTableName())
+        .update(devInventory
+          ? { current_stock: nextStock, updated_at: new Date().toISOString() }
+          : { current_stock: nextStock })
+        .eq('id', item.inventoryId);
 
-    if (updateStockError) {
-      return { ok: false, statusCode: 500, message: updateStockError.message, error: updateStockError };
+      if (updateStockError) {
+        return { ok: false, statusCode: 500, message: updateStockError.message, error: updateStockError };
+      }
     }
 
     websiteUpdates.push({

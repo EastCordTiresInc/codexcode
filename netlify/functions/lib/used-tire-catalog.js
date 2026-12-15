@@ -1,6 +1,7 @@
 const { inventoryTableName, isDevInventoryTable } = require('./inventory-table');
 const { isLocalWebsiteSheet, pullDevInventoryRows } = require('./dev-inventory-sheet');
 const { getUsedTireUnitPrice, listedSetCount } = require('./used-tire-pricing');
+const { assignTireSlugs } = require('../../../used-tire-slug');
 
 const LIVE_INVENTORY_SELECT = 'id,tire_size,rim_size,type,brand,current_stock,selling_price,drive_link,is_flotation,width,profile,wheel_size,size_label,season';
 const DEV_INVENTORY_SELECT = `${LIVE_INVENTORY_SELECT},model,dot,note,price_is_final,sheet_tab,sheet_row`;
@@ -104,6 +105,7 @@ function catalogItem(row) {
   const label = size?.label || clean(row.size_label) || clean(row.tire_size);
   if (!label) return null;
   const brand = stripLeadingCount(row.brand) || 'Tire';
+  const model = clean(row.model);
   const rawSeason = clean(row.season) || clean(row.type);
   const seasonKey = normalizeSeason(rawSeason);
   const priceIsFinal = row.price_is_final === true || String(row.price_is_final || '').toLowerCase() === 'true';
@@ -111,6 +113,7 @@ function catalogItem(row) {
   return {
     id: String(row.id),
     brand,
+    model,
     size: label,
     width: size?.width || clean(row.width),
     profile: size?.profile || clean(row.profile),
@@ -139,10 +142,11 @@ function formatMoney(amount) {
 }
 
 function catalogItems(rows) {
-  return (Array.isArray(rows) ? rows : [])
+  const items = (Array.isArray(rows) ? rows : [])
     .map(catalogItem)
     .filter(Boolean)
     .sort(compareItems);
+  return assignTireSlugs(items);
 }
 
 function compareItems(left, right) {

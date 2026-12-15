@@ -9,6 +9,11 @@ assets/.env
 docs/
 supabase/
 inventory/
+package.json
+package-lock.json
+EastCord-used-tire-upload-instructions.txt
+EastCord-used-tire-upload-template.xlsx
+used-tire-photos-need-access.txt
 
 # Dev and data-pipeline scripts (used during Netlify build, not served as pages)
 scripts/
