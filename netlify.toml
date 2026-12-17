@@ -27,6 +27,12 @@
 [functions."render-used-tire"]
   included_files = ["used-tire.html", "used-tire-slug.js"]
 
+[functions."get-drive-photos"]
+  included_files = ["assets/drive-photo-cache.json", "assets/tire-photo-cache.json"]
+
+[functions."get-tire-photos"]
+  included_files = ["assets/drive-photo-cache.json", "assets/tire-photo-cache.json"]
+
 [[redirects]]
   from = "/netlify/functions/*"
   to = "/404.html"
@@ -720,6 +726,100 @@
 [[edge_functions]]
   function = "canonical-redirect"
   path = "/forgot-password"
+
+[[edge_functions]]
+  function = "canonical-redirect"
+  path = "/login.html"
+
+[[edge_functions]]
+  function = "canonical-redirect"
+  path = "/signup.html"
+
+[[edge_functions]]
+  function = "canonical-redirect"
+  path = "/forgot-password.html"
+
+# .html and index.html copies of a page, and a trailing slash on a file page.
+[[edge_functions]]
+  function = "canonical-redirect"
+  path = "/*.html"
+
+[[edge_functions]]
+  function = "canonical-redirect"
+  path = "/*/index.html"
+
+[[edge_functions]]
+  function = "canonical-redirect"
+  path = "/guides/*/index.html"
+
+[[edge_functions]]
+  function = "canonical-redirect"
+  path = "/used-tires"
+
+[[edge_functions]]
+  function = "canonical-redirect"
+  path = "/used-tires/"
+
+[[edge_functions]]
+  function = "canonical-redirect"
+  path = "/new-tires"
+
+[[edge_functions]]
+  function = "canonical-redirect"
+  path = "/new-tires/"
+
+[[edge_functions]]
+  function = "canonical-redirect"
+  path = "/appointment"
+
+[[edge_functions]]
+  function = "canonical-redirect"
+  path = "/appointment/"
+
+[[edge_functions]]
+  function = "canonical-redirect"
+  path = "/tire-cart"
+
+[[edge_functions]]
+  function = "canonical-redirect"
+  path = "/tire-cart/"
+
+[[edge_functions]]
+  function = "canonical-redirect"
+  path = "/cart"
+
+[[edge_functions]]
+  function = "canonical-redirect"
+  path = "/cart/"
+
+[[edge_functions]]
+  function = "canonical-redirect"
+  path = "/login/"
+
+[[edge_functions]]
+  function = "canonical-redirect"
+  path = "/signup/"
+
+[[edge_functions]]
+  function = "canonical-redirect"
+  path = "/local-installers"
+
+[[edge_functions]]
+  function = "canonical-redirect"
+  path = "/local-installers/"
+
+[[edge_functions]]
+  function = "canonical-redirect"
+  path = "/account"
+
+[[edge_functions]]
+  function = "canonical-redirect"
+  path = "/account/"
+
+# Old tire links keep ?id= on the named address. Drop that query once the name is in the path.
+[[edge_functions]]
+  function = "clean-used-tire-url"
+  path = "/used-tire/*"
 
 # Opening a script address in the browser is a page visit. The cart and other pages still load these files as scripts.
 [[edge_functions]]

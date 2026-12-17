@@ -110,6 +110,8 @@ function catalogItem(row) {
   const seasonKey = normalizeSeason(rawSeason);
   const priceIsFinal = row.price_is_final === true || String(row.price_is_final || '').toLowerCase() === 'true';
   const feedPrice = parsePrice(row.selling_price);
+  const listedPrice = priceText(feedPrice, stock, priceIsFinal);
+  if (listedPrice === 'Call for price') return null;
   return {
     id: String(row.id),
     brand,
@@ -122,7 +124,7 @@ function catalogItem(row) {
     seasonKey,
     season: seasonLabel(seasonKey, rawSeason),
     stock,
-    priceText: priceText(feedPrice, stock, priceIsFinal),
+    priceText: listedPrice,
   };
 }
 

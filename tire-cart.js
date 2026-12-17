@@ -644,13 +644,15 @@ async function refreshCartAvailability() {
       const row = rowsById.get(String(item.inventoryId))
         || rowsById.get(String(item.inventoryId).replace(/^used-tire-/i, ''));
       const stock = Math.max(0, Number(row?.current_stock) || 0);
-      if (!row || !stock) return { ...item, unavailable: true, maxStock: 0 };
+      const listPrice = Number(row?.selling_price);
+      const priceIsFinal = row?.price_is_final === true || String(row?.price_is_final || '').toLowerCase() === 'true';
+      const unitPrice = !row || !stock
+        ? null
+        : (priceIsFinal
+          ? getPricing().unitPriceFromSet?.(listPrice, stock) ?? null
+          : getPricing().getUsedTireUnitPrice(listPrice, stock));
+      if (!row || !stock || unitPrice === null) return { ...item, unavailable: true, maxStock: 0 };
 
-      const listPrice = Number(row.selling_price);
-      const priceIsFinal = row.price_is_final === true || String(row.price_is_final || '').toLowerCase() === 'true';
-      const unitPrice = priceIsFinal
-        ? getPricing().unitPriceFromSet?.(listPrice, stock) ?? null
-        : getPricing().getUsedTireUnitPrice(listPrice, stock);
       const markdown = priceIsFinal ? false : getPricing().isMarkdownStock(stock);
 
       return {

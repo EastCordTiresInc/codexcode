@@ -155,7 +155,7 @@ exports.handler = async function renderUsedTire(event) {
 
   const item = findTire(items, { slug, id: slug ? '' : id });
   if (!slug && id && item) {
-    return htmlResponse(301, '', { Location: `/used-tire/${item.slug}` });
+    return htmlResponse(301, '', { Location: `/used-tire/${item.slug}?` });
   }
   if (!slug) {
     return htmlResponse(301, '', { Location: '/used-tires' });

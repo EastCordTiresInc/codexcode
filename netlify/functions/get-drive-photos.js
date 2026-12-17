@@ -5,17 +5,28 @@ const { getDriveAccessToken } = require('./lib/google-sheets-inventory');
 
 const IMAGE_MIME_PREFIX = 'image/';
 const IMAGE_NAME_PATTERN = /\.(jpe?g|png|webp|gif|heic|bmp)$/i;
-const PHOTO_CACHE_PATH = path.join(__dirname, '..', '..', 'assets', 'drive-photo-cache.json');
-const PHOTO_CACHE_FALLBACK_PATH = path.join(__dirname, '..', '..', 'assets', 'tire-photo-cache.json');
+const PHOTO_CACHE_NAMES = ['drive-photo-cache.json', 'tire-photo-cache.json'];
 let photoCache = null;
+
+function photoCachePaths() {
+  const roots = [
+    path.join(__dirname, '..', '..', 'assets'),
+    path.join(process.cwd(), 'assets'),
+    path.join(__dirname, 'assets'),
+    __dirname,
+  ];
+  return roots.flatMap((root) => PHOTO_CACHE_NAMES.map((name) => path.join(root, name)));
+}
 
 function loadPhotoCache() {
   if (photoCache) return photoCache;
   photoCache = {};
-  for (const cachePath of [PHOTO_CACHE_PATH, PHOTO_CACHE_FALLBACK_PATH]) {
+  for (const cachePath of photoCachePaths()) {
     try {
-      if (fs.existsSync(cachePath)) {
-        photoCache = JSON.parse(fs.readFileSync(cachePath, 'utf8'));
+      if (!fs.existsSync(cachePath)) continue;
+      const parsed = JSON.parse(fs.readFileSync(cachePath, 'utf8'));
+      if (parsed && typeof parsed === 'object' && Object.keys(parsed).length) {
+        photoCache = parsed;
         break;
       }
     } catch (error) {

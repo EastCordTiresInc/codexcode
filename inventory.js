@@ -221,7 +221,7 @@ async function loadInventory(options = {}) {
 
   try {
     const data = await fetchInventoryRows();
-    const rows = (data || []).map(normalizeInventoryRow).filter(Boolean);
+    const rows = (data || []).map(publicInventoryItem).filter(Boolean);
     inventory = window.EastcordTireSlug?.assignTireSlugs
       ? window.EastcordTireSlug.assignTireSlugs(rows)
       : rows;
@@ -318,6 +318,12 @@ function normalizeInventoryRow(row) {
     details: clean(row.drive_link),
     syncedAt: null,
   };
+}
+
+function publicInventoryItem(row) {
+  const item = normalizeInventoryRow(row);
+  if (!item || getTireSalePrice(item) === null) return null;
+  return item;
 }
 
 function parseBoolean(value) {
@@ -1631,6 +1637,14 @@ function renderUsedTireListRow(item, cardIndex = 0) {
   `;
 }
 
+function clearTireIdQuery() {
+  const url = new URL(window.location.href);
+  if (!url.searchParams.has('id') || !window.history.replaceState) return;
+  url.searchParams.delete('id');
+  const search = url.searchParams.toString();
+  window.history.replaceState({}, document.title, `${url.pathname}${search ? `?${search}` : ''}${url.hash}`);
+}
+
 function tireSlugFromLocation() {
   const path = window.location.pathname.replace(/\/+$/, '');
   const match = path.match(/^\/used-tire\/([^/]+)$/);
@@ -1638,8 +1652,9 @@ function tireSlugFromLocation() {
 }
 
 function renderUsedTireDetail(root) {
-  const id = new URLSearchParams(window.location.search).get('id');
   const slug = tireSlugFromLocation();
+  if (slug) clearTireIdQuery();
+  const id = new URLSearchParams(window.location.search).get('id');
   const item = inventory.find((entry) => (
     slug ? entry.slug === slug : sameTireId(entry.id, id)
   ));
@@ -1746,7 +1761,7 @@ function renderUsedTireDetail(root) {
 const drivePhotoCache = new Map();
 let photoCacheByFolder = null;
 let photoGalleryObserver = null;
-const PHOTO_CACHE_URLS = ['/assets/tire-photo-cache.json', '/assets/drive-photo-cache.json'];
+const PHOTO_CACHE_URLS = ['/assets/tire-photo-cache.json?v=100', '/assets/drive-photo-cache.json?v=100'];
 const PHOTO_LIST_ENDPOINTS = [
   '/.netlify/functions/get-tire-photos',
   '/.netlify/functions/get-drive-photos',
