@@ -9,7 +9,8 @@ exports.handler = async function getUsedInventory(event) {
 
   try {
     const rows = await loadUsedInventoryRows();
-    return jsonResponse(200, rows);
+    const fresh = Boolean(event.queryStringParameters?.fresh);
+    return jsonResponse(200, rows, fresh ? 'no-store' : 'public, max-age=60');
   } catch (error) {
     return jsonResponse(error.statusCode || 502, {
       message: error.message || 'Could not reach the inventory service.',
@@ -17,13 +18,18 @@ exports.handler = async function getUsedInventory(event) {
   }
 };
 
-function jsonResponse(statusCode, body) {
+function jsonResponse(statusCode, body, cacheControl = 'no-store') {
+  const headers = {
+    'Content-Type': 'application/json',
+    'Cache-Control': cacheControl,
+  };
+  if (cacheControl !== 'no-store') {
+    headers['Netlify-CDN-Cache-Control'] = 'public, s-maxage=60, stale-while-revalidate=120';
+    headers.Vary = 'Sec-Fetch-Dest, Sec-Fetch-Mode, Sec-Fetch-Site';
+  }
   return {
     statusCode,
-    headers: {
-      'Content-Type': 'application/json',
-      'Cache-Control': 'no-store',
-    },
+    headers,
     body: JSON.stringify(body),
   };
 }

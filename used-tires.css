@@ -2356,9 +2356,20 @@ body.used-tire-photo-lightbox-open {
   margin-top: 22px;
 }
 
-.used-inventory-pages a {
+.used-inventory-pages a,
+.used-inventory-pages button {
+  border: 0;
+  background: transparent;
   color: #111214;
+  font: inherit;
   font-weight: 760;
+  cursor: pointer;
+  padding: 0;
+}
+
+.used-inventory-pages button:disabled {
+  opacity: 0.4;
+  cursor: default;
 }
 
 .used-catalog-empty {

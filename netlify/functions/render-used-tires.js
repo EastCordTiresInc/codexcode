@@ -10,6 +10,7 @@ const {
   sizeFromSlug,
   loadUsedInventoryRows,
 } = require('./lib/used-tire-catalog');
+const { metaBlock, replaceMetaBlock } = require('./lib/page-meta');
 
 function readTemplate() {
   const candidates = [
@@ -173,6 +174,12 @@ function renderPage(template, request, items) {
     `<meta name="description" content="${escapeHtml(selection.description)}" />`,
   );
   html = html.replace('<title>Used Tires | EastCord Tires</title>', `<title>${escapeHtml(selection.title)} | EastCord Tires</title>`);
+  html = replaceMetaBlock(html, metaBlock({
+    title: `${selection.title} | EastCord Tires`,
+    description: selection.description,
+    url: canonical,
+    kind: 'page',
+  }));
   html = html.replace('<body class="used-tires-page">', `<body class="used-tires-page"${selection.data}>`);
   html = html.replace('<h2 id="inventory-results-title">Used tires</h2>', `<h2 id="inventory-results-title">${escapeHtml(selection.heading)}</h2>`);
   html = html.replace('hidden data-inventory-results', 'data-inventory-results');

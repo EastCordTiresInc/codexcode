@@ -4,17 +4,19 @@ const NO_MATCH_MESSAGE = 'No tires match that search. Try different options or c
 const SOLD_OUT_MESSAGE = 'Those tires are currently sold out. Please contact EastCord Tires to check availability or ask about similar tires.';
 const TIRE_CALCULATOR_URL = '/#tire-size-calculator';
 const LOW_STOCK_THRESHOLD = 2;
-const INVENTORY_AUTO_REFRESH_MS = 15000;
+const INVENTORY_REFRESH_MIN_MS = 60000;
 const USED_TIRE_CART_KEY = 'eastcord_used_tire_cart_v1';
 const USED_TIRE_VIEW_KEY = 'eastcord_used_tire_view';
+const CATALOG_PAGE_SIZE = 24;
 
 let inventory = [];
 let inventoryLoaded = false;
 let inventorySource = 'live';
 let searchPerformed = false;
 let lastResults = [];
+let catalogPage = 1;
 let inventoryAutoRefreshInProgress = false;
-let inventoryAutoRefreshTimer = null;
+let inventoryLoadedAt = 0;
 let markdownOpen = false;
 
 function bootInventory() {
@@ -61,8 +63,9 @@ async function init() {
   applyServerCatalogFilters();
   setSearchReadyState();
   renderMarkdownSection();
+  catalogPage = pageFromLocation();
   if (inventory.length || !hasServerInventoryList()) {
-    runSearch();
+    runSearch({ resetPage: false, history: 'none' });
   } else {
     showResultsSection();
   }
@@ -73,11 +76,12 @@ async function init() {
 }
 
 function startInventoryAutoRefresh() {
-  if (inventoryAutoRefreshTimer) return;
-  inventoryAutoRefreshTimer = window.setInterval(
-    refreshInventoryAutomatically,
-    INVENTORY_AUTO_REFRESH_MS,
-  );
+  const refreshIfDue = () => {
+    if (document.hidden || Date.now() - inventoryLoadedAt < INVENTORY_REFRESH_MIN_MS) return;
+    refreshInventoryAutomatically();
+  };
+  document.addEventListener('visibilitychange', refreshIfDue);
+  window.addEventListener('focus', refreshIfDue);
 }
 
 async function refreshInventoryAutomatically() {
@@ -89,9 +93,9 @@ async function refreshInventoryAutomatically() {
   try {
     await loadInventory({ silent: true });
     const inventoryChanged = getInventoryVersion(inventory) !== previousVersion;
-    if (inventoryChanged) {
+      if (inventoryChanged) {
       renderMarkdownSection();
-      if (searchPerformed) runSearch();
+      if (searchPerformed) runSearch({ resetPage: false });
     }
   } catch (error) {
     console.warn('[EastCord inventory] Automatic refresh failed.', error);
@@ -121,9 +125,12 @@ function isInventoryConfigured() {
   return Boolean(supabaseUrl && supabaseAnonKey && supabaseAnonKey.startsWith('eyJ'));
 }
 
-async function fetchInventoryRows() {
+async function fetchInventoryRows(options = {}) {
   inventorySource = 'sheet';
-  return fetchInventoryFromUrl('/.netlify/functions/get-used-inventory');
+  const url = options.fresh
+    ? `/.netlify/functions/get-used-inventory?fresh=${Date.now()}`
+    : '/.netlify/functions/get-used-inventory';
+  return fetchInventoryFromUrl(url);
 }
 
 async function fetchInventoryFromUrl(url, authHeaders = {}) {
@@ -220,11 +227,12 @@ async function loadInventory(options = {}) {
   }
 
   try {
-    const data = await fetchInventoryRows();
+    const data = await fetchInventoryRows(options);
     const rows = (data || []).map(publicInventoryItem).filter(Boolean);
     inventory = window.EastcordTireSlug?.assignTireSlugs
       ? window.EastcordTireSlug.assignTireSlugs(rows)
       : rows;
+    inventoryLoadedAt = Date.now();
     const inStockInventory = inventory.filter(isInStock);
     const searchableCount = inStockInventory.filter((item) => item.width && item.profile && item.rim).length;
 
@@ -553,6 +561,24 @@ function bindInventoryControls() {
     clearInventoryFilters();
   });
 
+  document.querySelector('[data-server-inventory-pages]')?.addEventListener('click', (event) => {
+    const control = event.target.closest('[data-catalog-page]');
+    if (!control || control.disabled) return;
+    if (control.tagName === 'A') event.preventDefault();
+    const totalPages = Math.max(1, Math.ceil(lastResults.length / CATALOG_PAGE_SIZE));
+    const direction = control.dataset.catalogPage;
+    if (direction === 'prev') catalogPage = Math.max(1, catalogPage - 1);
+    if (direction === 'next') catalogPage = Math.min(totalPages, catalogPage + 1);
+    renderResults(lastResults, formatSearchSummary(getSearchFilters()), { scroll: true, history: 'push' });
+  });
+
+  window.addEventListener('popstate', () => {
+    if (!document.querySelector('#inventory-search-form')) return;
+    if (history.state?.filters) restoreSearchFilters(history.state.filters);
+    catalogPage = pageFromLocation();
+    runSearch({ resetPage: false, history: 'none' });
+  });
+
   document.querySelectorAll('[data-used-view]').forEach((button) => {
     button.addEventListener('click', () => {
       const nextView = button.dataset.usedView === 'list' ? 'list' : 'grid';
@@ -584,7 +610,7 @@ function bindInventoryControls() {
   document.querySelector('[data-inventory-refresh]')?.addEventListener('click', async (event) => {
     event.preventDefault();
     inventoryLoaded = false;
-    await loadInventory();
+    await loadInventory({ fresh: true });
     populateSearchOptions();
     setSearchReadyState();
     renderMarkdownSection();
@@ -854,8 +880,9 @@ function syncListingHeading(filters) {
   if (note) note.hidden = !sale;
 }
 
-function runSearch() {
+function runSearch({ resetPage = true, history = 'push' } = {}) {
   const filters = getSearchFilters();
+  if (resetPage) catalogPage = 1;
 
   if (markdownOpen) {
     markdownOpen = false;
@@ -875,7 +902,7 @@ function runSearch() {
     return;
   }
 
-  renderResults(lastResults, summary);
+  renderResults(lastResults, summary, { history: resetPage ? history : 'none' });
 }
 
 function mergeSameSizeLeftovers(results, filters) {
@@ -901,6 +928,7 @@ function renderSoldOutMessage(summary) {
     status.textContent = `Sold out for ${detail}.${saleHint}`;
     status.dataset.statusType = 'error';
   }
+  renderCatalogPages(0);
   if (list) {
     list.classList.remove('used-catalog-grid', 'used-tire-list');
     list.innerHTML = renderInventoryEmptyState(SOLD_OUT_MESSAGE, {
@@ -967,6 +995,7 @@ function renderSearchMessage(message, options = {}) {
     list.classList.remove('used-catalog-grid', 'used-tire-list');
     list.innerHTML = renderInventoryEmptyState(message, { includeCalculatorLink, extraClass });
   }
+  renderCatalogPages(0);
 }
 
 function renderInventoryEmptyState(message, options = {}) {
@@ -983,7 +1012,7 @@ function renderInventoryEmptyState(message, options = {}) {
   `;
 }
 
-function renderResults(products, summary = formatSearchSummary(getSearchFilters())) {
+function renderResults(products, summary = formatSearchSummary(getSearchFilters()), options = {}) {
   const { list, status } = getElements();
 
   if (!inventoryLoaded) {
@@ -1013,10 +1042,15 @@ function renderResults(products, summary = formatSearchSummary(getSearchFilters(
       list.classList.remove('used-catalog-grid', 'used-tire-list');
       list.innerHTML = renderInventoryEmptyState(NO_MATCH_MESSAGE);
     }
+    renderCatalogPages(0);
     return;
   }
 
   const sorted = [...products].sort(compareCatalogItems);
+  const totalPages = Math.max(1, Math.ceil(sorted.length / CATALOG_PAGE_SIZE));
+  catalogPage = Math.min(Math.max(1, catalogPage), totalPages);
+  const start = (catalogPage - 1) * CATALOG_PAGE_SIZE;
+  const pageItems = sorted.slice(start, start + CATALOG_PAGE_SIZE);
 
   if (status) {
     const countLabel = `${sorted.length} tire${sorted.length === 1 ? '' : 's'}`;
@@ -1029,18 +1063,92 @@ function renderResults(products, summary = formatSearchSummary(getSearchFilters(
   if (!list) return;
 
   list.classList.remove('used-catalog-static');
-  const serverPages = document.querySelector('[data-server-inventory-pages]');
-  if (serverPages) serverPages.hidden = true;
 
   const view = getUsedTireView();
   syncUsedViewToggle(view);
   list.classList.toggle('used-catalog-grid', view === 'grid');
   list.classList.toggle('used-tire-list', view === 'list');
-  list.innerHTML = sorted.map((item, index) => (
-    view === 'list' ? renderUsedTireListRow(item, index) : renderUsedTireCard(item, index)
+  list.innerHTML = pageItems.map((item, index) => (
+    view === 'list' ? renderUsedTireListRow(item, start + index) : renderUsedTireCard(item, start + index)
   )).join('');
+  renderCatalogPages(sorted.length);
+  writeCatalogPageUrl(options.history);
   updateUsedTireCartCount();
   hydrateTireCardPhotos(list);
+  if (options.scroll) {
+    document.querySelector('#inventory-results-title')?.scrollIntoView({ block: 'start' });
+  }
+}
+
+function usedTiresCollectionPath() {
+  let path = window.location.pathname.replace(/\/+$/, '') || '/used-tires';
+  path = path.replace(/\.html$/, '').replace(/\/page\/\d+$/, '');
+  if (path === '/used-tires') return path;
+  if (/^\/used-tires\/season\/[a-z0-9-]+$/.test(path)) return path;
+  if (/^\/used-tires\/size\/[a-z0-9-]+$/.test(path)) return path;
+  return '/used-tires';
+}
+
+function pageFromLocation() {
+  const match = window.location.pathname.match(/\/page\/(\d+)$/);
+  const page = match ? Number(match[1]) : 1;
+  return Number.isInteger(page) && page > 0 ? page : 1;
+}
+
+function catalogPageHref(page) {
+  const base = usedTiresCollectionPath() || '/used-tires';
+  if (!page || page <= 1) return base;
+  return `${base}/page/${page}`;
+}
+
+function catalogHistoryState(page) {
+  return { catalogPage: page, filters: getSearchFilters() };
+}
+
+function restoreSearchFilters(filters) {
+  const { width, profile, rim, season, brand, listing } = getElements();
+  if (listing) listing.value = filters.listing || '';
+  if (season) season.value = filters.season || '';
+  if (brand) brand.value = filters.brand || '';
+  if (width) {
+    width.value = filters.width || '';
+    refreshDependentOptions('width');
+  }
+  if (profile) {
+    profile.value = filters.profile || '';
+    refreshDependentOptions('profile');
+  }
+  if (rim) rim.value = filters.rim || '';
+}
+
+function writeCatalogPageUrl(mode) {
+  if (mode !== 'push' && mode !== 'replace') return;
+  const current = window.location.pathname.replace(/\/+$/, '').replace(/\.html$/, '') || '/';
+  const next = catalogPageHref(catalogPage);
+  if (current === next) return;
+  const state = catalogHistoryState(catalogPage);
+  if (mode === 'push') history.pushState(state, '', next);
+  else history.replaceState(state, '', next);
+}
+
+function renderCatalogPages(total) {
+  const nav = document.querySelector('[data-server-inventory-pages]');
+  if (!nav) return;
+  const totalPages = Math.ceil(total / CATALOG_PAGE_SIZE);
+  if (totalPages <= 1) {
+    nav.hidden = true;
+    nav.innerHTML = '';
+    return;
+  }
+  catalogPage = Math.min(Math.max(1, catalogPage), totalPages);
+  nav.hidden = false;
+  const previous = catalogPage > 1
+    ? `<a href="${escapeHtml(catalogPageHref(catalogPage - 1))}" rel="prev" data-catalog-page="prev">Previous</a>`
+    : '<button type="button" data-catalog-page="prev" disabled>Previous</button>';
+  const next = catalogPage < totalPages
+    ? `<a href="${escapeHtml(catalogPageHref(catalogPage + 1))}" rel="next" data-catalog-page="next">Next</a>`
+    : '<button type="button" data-catalog-page="next" disabled>Next</button>';
+  nav.innerHTML = `${previous}<span>Page ${catalogPage} of ${totalPages}</span>${next}`;
 }
 
 function compareCatalogItems(left, right) {

@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const { catalogItems, loadUsedInventoryRows, sizeFromSlug } = require('./lib/used-tire-catalog');
+const { metaBlock, replaceMetaBlock } = require('./lib/page-meta');
 
 const SEASON_SLUGS = new Set(['winter', 'all-season', 'summer']);
 
@@ -119,6 +120,18 @@ function pageHtml(template, item) {
     `<meta name="description" content="${escapeHtml(description)}" />`,
   );
   html = html.replace('<!-- used-tire-detail -->', detailHtml(item));
+  html = replaceMetaBlock(html, metaBlock({
+    title: `${title} | EastCord Tires`,
+    description,
+    url: canonical,
+    kind: 'product',
+    product: {
+      name: title,
+      brand: item.brand,
+      sku: item.id,
+      priceText: item.priceText,
+    },
+  }));
   return html;
 }
 

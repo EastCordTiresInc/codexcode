@@ -9,6 +9,7 @@ const {
   publicPost,
 } = require('./lib/blog-posts');
 const { escapeHtml, videoEmbedHtml } = require('./lib/blog-render');
+const { metaBlock, replaceMetaBlock } = require('./lib/page-meta');
 
 function readBlogTemplate() {
   const candidates = [
@@ -104,13 +105,15 @@ function missingArticleHtml() {
         </div>`;
 }
 
-function renderPage(article, { title, description, canonical }) {
+function renderPage(article, { title, description, canonical, datePublished }) {
   const template = readBlogTemplate();
+  const safeTitle = escapeHtml(title);
+  const safeDescription = escapeHtml(description);
   let page = template
-    .replace('<title>Blog | EastCord Tires</title>', `<title>${title}</title>`)
+    .replace('<title>Blog | EastCord Tires</title>', `<title>${safeTitle}</title>`)
     .replace(
       '<meta name="description" content="EastCord Tires blog article." />',
-      `<meta name="description" content="${description}" />`,
+      `<meta name="description" content="${safeDescription}" />`,
     )
     .replace(/<article data-blog-post>[\s\S]*?<\/article>/, `<article data-blog-post>${article}</article>`);
   if (canonical) {
@@ -118,6 +121,13 @@ function renderPage(article, { title, description, canonical }) {
       /<link rel="canonical" href="[^"]*"\s*\/?>/,
       `<link rel="canonical" href="${canonical}" />`,
     );
+    page = replaceMetaBlock(page, metaBlock({
+      title,
+      description,
+      url: canonical,
+      kind: canonical.includes('/blog/') && !canonical.endsWith('/blog/') ? 'article' : 'page',
+      datePublished,
+    }));
   }
   return page;
 }
@@ -155,9 +165,10 @@ exports.handler = async (event) => {
       }));
     }
     return htmlResponse(200, renderPage(articleHtml(post), {
-      title: `${escapeHtml(post.title)} | EastCord Tires`,
-      description: escapeHtml(post.description || post.title),
+      title: `${post.title} | EastCord Tires`,
+      description: post.description || post.title,
       canonical,
+      datePublished: post.publishedAt,
     }));
   } catch (error) {
     console.error('[EastCord blog] Article page failed.', error.message);
