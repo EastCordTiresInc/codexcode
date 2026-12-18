@@ -4,7 +4,7 @@ const { getUsedTireUnitPrice, listedSetCount } = require('./used-tire-pricing');
 const { assignTireSlugs } = require('../../../used-tire-slug');
 
 const LIVE_INVENTORY_SELECT = 'id,tire_size,rim_size,type,brand,current_stock,selling_price,drive_link,is_flotation,width,profile,wheel_size,size_label,season';
-const DEV_INVENTORY_SELECT = `${LIVE_INVENTORY_SELECT},model,dot,note,price_is_final,sheet_tab,sheet_row`;
+const DEV_INVENTORY_SELECT = `${LIVE_INVENTORY_SELECT},model,dot,price_is_final`;
 const PAGE_SIZE = 24;
 
 const SEASONS = [
