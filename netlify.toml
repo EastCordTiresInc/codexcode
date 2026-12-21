@@ -207,24 +207,10 @@
   force = true
 
 [[redirects]]
-  from = "/installer-application-success.html"
-  to = "/installer-application-success"
-  status = 301
-  force = true
-
-
-[[redirects]]
   from = "/installer-application-success"
   to = "/installer-application-success.html"
   status = 200
   force = true
-
-[[redirects]]
-  from = "/new-tire-order-success.html"
-  to = "/new-tire-order-success"
-  status = 301
-  force = true
-
 
 [[redirects]]
   from = "/new-tire-order-success"
@@ -233,24 +219,10 @@
   force = true
 
 [[redirects]]
-  from = "/tire-reservation-success.html"
-  to = "/tire-reservation-success"
-  status = 301
-  force = true
-
-
-[[redirects]]
   from = "/tire-reservation-success"
   to = "/tire-reservation-success.html"
   status = 200
   force = true
-
-[[redirects]]
-  from = "/appointment-cancelled.html"
-  to = "/appointment-cancelled"
-  status = 301
-  force = true
-
 
 [[redirects]]
   from = "/appointment-cancelled"
@@ -259,24 +231,10 @@
   force = true
 
 [[redirects]]
-  from = "/appointment-success.html"
-  to = "/appointment-success"
-  status = 301
-  force = true
-
-
-[[redirects]]
   from = "/appointment-success"
   to = "/appointment-success.html"
   status = 200
   force = true
-
-[[redirects]]
-  from = "/installer-application.html"
-  to = "/installer-application"
-  status = 301
-  force = true
-
 
 [[redirects]]
   from = "/installer-application"
@@ -285,24 +243,10 @@
   force = true
 
 [[redirects]]
-  from = "/local-installers.html"
-  to = "/local-installers"
-  status = 301
-  force = true
-
-
-[[redirects]]
   from = "/local-installers"
   to = "/local-installers.html"
   status = 200
   force = true
-
-[[redirects]]
-  from = "/forgot-password.html"
-  to = "/forgot-password"
-  status = 301
-  force = true
-
 
 [[redirects]]
   from = "/forgot-password"
@@ -311,24 +255,10 @@
   force = true
 
 [[redirects]]
-  from = "/confirm-signup.html"
-  to = "/confirm-signup"
-  status = 301
-  force = true
-
-
-[[redirects]]
   from = "/confirm-signup"
   to = "/confirm-signup.html"
   status = 200
   force = true
-
-[[redirects]]
-  from = "/reset-password.html"
-  to = "/reset-password"
-  status = 301
-  force = true
-
 
 [[redirects]]
   from = "/reset-password"
@@ -389,13 +319,6 @@
   force = true
 
 [[redirects]]
-  from = "/pay-appointment.html"
-  to = "/pay-appointment"
-  status = 301
-  force = true
-
-
-[[redirects]]
   from = "/pay-appointment"
   to = "/pay-appointment.html"
   status = 200
@@ -426,13 +349,6 @@
   to = "/admin-blog.html"
   status = 200
   force = true
-
-[[redirects]]
-  from = "/used-tires.html"
-  to = "/used-tires"
-  status = 301
-  force = true
-
 
 [[redirects]]
   from = "/used-tires/season/:season/page/:page"
@@ -471,12 +387,6 @@
   force = true
 
 [[redirects]]
-  from = "/used-tire.html"
-  to = "/used-tire"
-  status = 301
-  force = true
-
-[[redirects]]
   from = "/used-tire/:slug"
   to = "/.netlify/functions/render-used-tire"
   status = 200
@@ -489,24 +399,10 @@
   force = true
 
 [[redirects]]
-  from = "/new-tires.html"
-  to = "/new-tires"
-  status = 301
-  force = true
-
-
-[[redirects]]
   from = "/new-tires"
   to = "/new-tires.html"
   status = 200
   force = true
-
-[[redirects]]
-  from = "/appointment.html"
-  to = "/appointment"
-  status = 301
-  force = true
-
 
 [[redirects]]
   from = "/appointment"
@@ -515,24 +411,10 @@
   force = true
 
 [[redirects]]
-  from = "/tire-cart.html"
-  to = "/tire-cart"
-  status = 301
-  force = true
-
-
-[[redirects]]
   from = "/tire-cart"
   to = "/tire-cart.html"
   status = 200
   force = true
-
-[[redirects]]
-  from = "/thank-you.html"
-  to = "/thank-you"
-  status = 301
-  force = true
-
 
 [[redirects]]
   from = "/thank-you"
@@ -541,37 +423,16 @@
   force = true
 
 [[redirects]]
-  from = "/account.html"
-  to = "/account"
-  status = 301
-  force = true
-
-
-[[redirects]]
   from = "/account"
   to = "/account.html"
   status = 200
   force = true
 
 [[redirects]]
-  from = "/signup.html"
-  to = "/signup"
-  status = 301
-  force = true
-
-
-[[redirects]]
   from = "/signup"
   to = "/signup.html"
   status = 200
   force = true
-
-[[redirects]]
-  from = "/login.html"
-  to = "/login"
-  status = 301
-  force = true
-
 
 [[redirects]]
   from = "/login"
@@ -593,28 +454,9 @@
   force = true
 
 [[redirects]]
-  from = "/cart.html"
-  to = "/cart"
-  status = 301
-  force = true
-
-
-[[redirects]]
   from = "/cart"
   to = "/cart.html"
   status = 200
-  force = true
-
-[[redirects]]
-  from = "/index.html"
-  to = "/"
-  status = 301
-  force = true
-
-[[redirects]]
-  from = "/blog/index.html"
-  to = "/blog/"
-  status = 301
   force = true
 
 [[redirects]]
@@ -662,6 +504,84 @@
 [[redirects]]
   from = "/blog/:slug/"
   to = "/.netlify/functions/render-blog-post?slug=:slug"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/cookie-policy"
+  to = "/cookie-policy/index.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/how-we-inspect-used-tires"
+  to = "/how-we-inspect-used-tires/index.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/on-rim-vs-off-rim-tire-changeover"
+  to = "/on-rim-vs-off-rim-tire-changeover/index.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/privacy-policy"
+  to = "/privacy-policy/index.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/proudly-canadian"
+  to = "/proudly-canadian/index.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/terms-and-conditions"
+  to = "/terms-and-conditions/index.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/tire-season-guide"
+  to = "/tire-season-guide/index.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/tire-size-guide"
+  to = "/tire-size-guide/index.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/used-tire-buying-guide"
+  to = "/used-tire-buying-guide/index.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/guides/how-to-read-tire-size"
+  to = "/guides/how-to-read-tire-size/index.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/guides/winter-vs-all-season-tires"
+  to = "/guides/winter-vs-all-season-tires/index.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/guides/how-we-inspect-used-tires"
+  to = "/guides/how-we-inspect-used-tires/index.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/guides/used-tire-buying-guide"
+  to = "/guides/used-tire-buying-guide/index.html"
   status = 200
   force = true
 
