@@ -158,6 +158,7 @@ exports.handler = async function renderUsedTire(event) {
   const pathname = requestPath(event);
   const slug = (pathname.match(/^\/used-tire\/([a-z0-9-]+)$/) || [])[1] || '';
   const id = requestId(event);
+  const detailPath = pathname === '/used-tire' || pathname === '/used-tire.html';
 
   let items = [];
   try {
@@ -167,8 +168,11 @@ exports.handler = async function renderUsedTire(event) {
   }
 
   const item = findTire(items, { slug, id: slug ? '' : id });
-  if (!slug && id && item) {
+  if (detailPath && id && item) {
     return htmlResponse(301, '', { Location: `/used-tire/${item.slug}?` });
+  }
+  if (detailPath && id && !item) {
+    return htmlResponse(404, '<!doctype html><title>Tire not found</title><p>That used tire is not in stock. <a href="/used-tires">See used tires</a>.</p>');
   }
   if (!slug) {
     return htmlResponse(301, '', { Location: '/used-tires' });

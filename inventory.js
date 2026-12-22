@@ -1769,7 +1769,7 @@ function renderUsedTireDetail(root) {
   if (!item) {
     if (root.querySelector('article.used-tire-detail')) return;
     root.innerHTML = `
-      <p class="used-tire-detail-missing">That tire is not in the current list.</p>
+      <p class="used-tire-detail-missing">That used tire is not in stock.</p>
       <p><a href="/used-tires">Back to used tires</a></p>
     `;
     return;

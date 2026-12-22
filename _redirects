@@ -57,6 +57,8 @@
 /used-tires    /.netlify/functions/render-used-tires    200!
 /used-tire/:slug    /.netlify/functions/render-used-tire    200!
 /used-tire    /.netlify/functions/render-used-tire    200!
+/used-tire.html    /.netlify/functions/render-used-tire    200!
+/used-tire.html/    /.netlify/functions/render-used-tire    200!
 /new-tires    /new-tires.html    200!
 /appointment    /appointment.html    200!
 /tire-cart    /tire-cart.html    200!
