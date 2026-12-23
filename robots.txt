@@ -1,0 +1,30 @@
+User-agent: *
+Allow: /
+
+Disallow: /admin
+Disallow: /admin/
+Disallow: /admin-
+Disallow: /login
+Disallow: /signup
+Disallow: /account
+Disallow: /cart
+Disallow: /tire-cart
+Disallow: /forgot-password
+Disallow: /reset-password
+Disallow: /confirm-signup
+Disallow: /thank-you
+Disallow: /appointment-success
+Disallow: /appointment-cancelled
+Disallow: /new-tire-order-success
+Disallow: /tire-reservation-success
+Disallow: /installer-application-success
+Disallow: /pay-appointment
+Disallow: /pay/
+Disallow: /widget-test
+Disallow: /demo-payment
+Disallow: /reset-local-test-storage
+Disallow: /email-preview
+Disallow: /blog-post
+
+Sitemap: https://eastcordtires.ca/sitemap-index.xml
+Sitemap: https://eastcordtires.ca/sitemap.xml

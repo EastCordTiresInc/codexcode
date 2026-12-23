@@ -8,7 +8,6 @@ const PUBLIC_FEED_FIELDS = [
   'type',
   'brand',
   'model',
-  'dot',
   'current_stock',
   'selling_price',
   'price_is_final',
@@ -21,6 +20,32 @@ const PUBLIC_FEED_FIELDS = [
   'season',
 ];
 
+const SALE_BEFORE_YEAR = 2020;
+
+function clean(value) {
+  return String(value || '').trim();
+}
+
+function dotYearFromCode(code) {
+  const digits = String(code || '').replace(/\D/g, '');
+  if (!digits || digits.length > 4) return null;
+  const yearDigits = digits.length >= 3 ? digits.slice(-2) : digits;
+  const yearNumber = Number(yearDigits);
+  if (!Number.isInteger(yearNumber)) return null;
+  const currentTwoDigitYear = new Date().getFullYear() % 100;
+  return yearNumber <= currentTwoDigitYear ? 2000 + yearNumber : 1900 + yearNumber;
+}
+
+function isOlderDot(value) {
+  const codes = clean(value).split(/[^0-9]+/).filter(Boolean).flatMap((part) => (
+    part.length === 8 ? [part.slice(0, 4), part.slice(4)] : [part]
+  ));
+  if (!codes.length) return false;
+  const years = codes.map(dotYearFromCode);
+  if (years.some((year) => year === null)) return false;
+  return years.every((year) => year < SALE_BEFORE_YEAR);
+}
+
 function publicFeedRow(row) {
   const item = {};
   PUBLIC_FEED_FIELDS.forEach((field) => {
@@ -28,6 +53,7 @@ function publicFeedRow(row) {
       item[field] = row[field];
     }
   });
+  if (isOlderDot(row?.dot)) item.sale = true;
   return item;
 }
 

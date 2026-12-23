@@ -309,8 +309,7 @@ function normalizeInventoryRow(row) {
     title: title || 'Tire',
     brand,
     model: clean(row.model),
-    dot: clean(row.dot),
-    dotSale: isOlderDot(row.dot),
+    dotSale: row.sale === true || String(row.sale || '').toLowerCase() === 'true' || isOlderDot(row.dot),
     note: customerFacingNote(clean(row.note), sellingPrice, stockCount),
     priceIsFinal: row.price_is_final === true || String(row.price_is_final || '').toLowerCase() === 'true',
     size,
@@ -877,7 +876,7 @@ function syncListingHeading(filters) {
   const note = document.querySelector('[data-inventory-sale-note]');
   const sale = filters?.listing === 'sale';
   if (title) title.textContent = sale ? 'Sale' : 'Used tires';
-  if (note) note.hidden = !sale;
+  if (note) note.hidden = true;
 }
 
 function runSearch({ resetPage = true, history = 'push' } = {}) {
@@ -1448,7 +1447,6 @@ function renderUsedTireCard(item, cardIndex = 0, options = {}) {
           <dd class="${markdown || (stockCount > 0 && stockCount < 4) ? 'is-low' : ''}">${escapeHtml(stockCount ? `${stockCount} in stock` : 'Out of stock')}</dd>
         </div>
         ${item.model ? `<div><dt>Model</dt><dd>${escapeHtml(item.model)}</dd></div>` : ''}
-        ${item.dot ? `<div><dt>DOT</dt><dd>${escapeHtml(item.dot)}</dd></div>` : ''}
       </dl>
       ${item.note ? `<p class="used-tire-card-note"><span>Note</span> ${escapeHtml(item.note)}</p>` : ''}
 
@@ -1588,7 +1586,6 @@ function addUsedTireToCart(item, qty) {
       brand: item.brand,
       model: item.model || '',
       note: item.note || '',
-      dot: item.dot || '',
       priceIsFinal: Boolean(item.priceIsFinal),
       size: item.size,
       season: item.season,
@@ -1798,7 +1795,6 @@ function renderUsedTireDetail(root) {
     ['Size', item.size],
     ['Season', seasonLabel],
     ['Model', item.model],
-    ['DOT', 'N/A'],
     ['Stock', stockCount ? `${stockCount} in stock` : 'Out of stock'],
     ['Note', item.note],
   ].filter(([, value]) => clean(value));
