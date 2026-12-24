@@ -199,18 +199,19 @@ async function main() {
   await anonymous.locator('select[name="Preferred Time Window"]').selectOption('10:00 AM - 11:00 AM');
   await anonymous.locator('[data-booking-step="2"] [data-next-step]').click();
   await anonymous.locator('.appointment-submit').click();
-  await anonymous.locator('[data-login-required-block]').waitFor({ state: 'visible' });
-  assert.match(anonymous.url(), /appointment(?:\.html)?/);
-  assert.strictEqual(
-    await anonymous.evaluate(() => window.EastCordAccount?.getCart?.().length || 0),
-    0,
-    'logged-out appointment must not be added to cart',
+  await anonymous.waitForURL(/\/cart(?:\.html)?(?:$|\?)/);
+  assert.ok(
+    await anonymous.evaluate(() => window.EastCordAccount?.getCart?.().length || 0) > 0,
+    'logged-out appointment should be added to the cart',
   );
+  await anonymous.locator('[data-appointment-pay-auth]').waitFor({ state: 'visible' });
+  await anonymous.locator('[data-guest-checkout-button]').click();
+  await anonymous.locator('[data-guest-checkout-fields]').waitFor({ state: 'visible' });
 
   assert.deepStrictEqual(errors, []);
   await browser.close();
   console.log('ok  multiple services update one combined total');
-  console.log('ok  logged-out customers can fill the form but cannot add to cart');
+  console.log('ok  logged-out customers can add an appointment and continue as a guest');
   console.log('ok  mutually exclusive service choices stay organized');
   console.log('ok  linked tire size automatically selects off-rim pricing');
   console.log('ok  fixed-price quick services are included in totals');

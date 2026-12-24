@@ -1,0 +1,74 @@
+.cookie-banner {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  left: 16px;
+  z-index: 80;
+  display: grid;
+  gap: 14px;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 18px 18px 16px;
+  background: #111214;
+  color: #ffffff;
+  border-radius: 18px;
+  box-shadow: 0 18px 50px rgba(17, 18, 20, 0.28);
+}
+
+.cookie-banner[hidden] {
+  display: none;
+}
+
+.cookie-banner p {
+  margin: 0;
+  color: #f4f4f5;
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+.cookie-banner a {
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.cookie-banner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.cookie-banner-actions button {
+  min-height: 42px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.cookie-banner-accept {
+  background: #e5242a;
+  color: #ffffff;
+}
+
+.cookie-banner-reject {
+  background: #ffffff;
+  color: #111214;
+}
+
+.cookie-settings-button {
+  margin-top: 12px;
+}
+
+body.cookie-banner-open .chat-widget {
+  bottom: calc(var(--cookie-banner-offset, 160px) + 16px);
+}
+
+@media (max-width: 640px) {
+  .cookie-banner {
+    right: 10px;
+    bottom: 10px;
+    left: 10px;
+  }
+}

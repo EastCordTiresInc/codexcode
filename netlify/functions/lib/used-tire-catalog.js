@@ -97,6 +97,10 @@ function sizeFromSlug(slug) {
   };
 }
 
+function inStockRow(row) {
+  return parseStock(row?.current_stock) > 0;
+}
+
 function catalogItem(row) {
   if (!row || row.id === undefined || row.id === null || row.id === '') return null;
   const stock = parseStock(row.current_stock);
@@ -188,7 +192,7 @@ function pagePath(basePath, page) {
 async function loadUsedInventoryRows() {
   if (isDevInventoryTable() && isLocalWebsiteSheet()) {
     const rows = await pullDevInventoryRows();
-    return rows.filter((row) => row.complete);
+    return rows.filter((row) => row.complete && inStockRow(row));
   }
 
   const supabaseUrl = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || '';
@@ -209,7 +213,8 @@ async function loadUsedInventoryRows() {
     Authorization: `Bearer ${supabaseAnonKey}`,
     Accept: 'application/json',
   };
-  return fetchAllInventoryRows(url, headers);
+  const rows = await fetchAllInventoryRows(url, headers);
+  return rows.filter(inStockRow);
 }
 
 async function fetchAllInventoryRows(url, headers) {
@@ -256,5 +261,6 @@ module.exports = {
   pageOf,
   pagePath,
   sizeFromSlug,
+  inStockRow,
   loadUsedInventoryRows,
 };

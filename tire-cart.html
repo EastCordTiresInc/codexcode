@@ -4,9 +4,9 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="canonical" href="https://eastcordtires.ca/tire-cart" />
-    <meta name="description" content="The EastCord Tires tire cart is unavailable. New tires are paid for directly in the tire search." />
+    <meta name="description" content="Review used tires in your EastCord cart, then choose pickup or installation." />
     <meta name="robots" content="noindex" />
-    <title>Tire Cart Unavailable | EastCord Tires</title>
+    <title>Tire Cart | EastCord Tires</title>
     <link rel="stylesheet" href="styles.css?v=8" />
     <link rel="stylesheet" href="tire-cart.css?v=24" />
     <link rel="stylesheet" href="/footer-section.css?v=5" />
@@ -37,7 +37,7 @@
           <a href="/blog/">Blog</a>
           <a href="/#contact">Contact</a>
           <span class="nav-carts" aria-label="Shopping carts">
-            <a href="/tire-cart" data-local-used-tire-cart hidden>Tire Cart<span data-tire-cart-count></span></a>
+            <a href="/tire-cart" data-local-used-tire-cart>Tire Cart<span data-tire-cart-count></span></a>
             <a href="/cart">Appointment Cart</a>
           </span>
           <span class="auth-nav-group" data-auth-logged-out>
@@ -60,17 +60,17 @@
 
     <main class="section" id="main-content">
       <div class="shell tire-cart-layout">
-        <section class="tire-cart-panel tire-order-success" data-tire-cart-unavailable aria-labelledby="tire-cart-title">
+        <section class="tire-cart-panel tire-order-success" data-tire-cart-unavailable hidden aria-labelledby="tire-cart-title">
           <p class="tire-cart-eyebrow">Tire cart</p>
-          <h1 id="tire-cart-title">Not available right now</h1>
-          <p>New tires are paid for directly in the tire search, so there is no separate tire cart to check out.</p>
+          <h1 id="tire-cart-title">Tire cart</h1>
+          <p>Used tires in this cart can be checked out for pickup or installation. New tires are paid for in the tire search.</p>
           <div class="tire-cart-actions">
-            <a class="button button-primary" href="/new-tires">Shop New Tires</a>
+            <a class="button button-primary" href="/used-tires">Shop Used Tires</a>
             <a class="button button-secondary" href="/appointment">Book Appointment</a>
           </div>
         </section>
 
-        <div class="tire-cart-layout" data-tire-cart-shop hidden>
+        <div class="tire-cart-layout" data-tire-cart-shop>
           <section class="tire-cart-panel" aria-labelledby="tire-cart-shop-title">
             <p class="tire-cart-eyebrow">Tire cart</p>
             <h1 id="tire-cart-shop-title">Your tires</h1>
@@ -275,7 +275,7 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="auth-config.js?v=4"></script>
-    <script src="account.js?v=75"></script>
+    <script src="account.js?v=77"></script>
     <script>
       (function () {
         document.title = 'Tire Cart | EastCord Tires';
@@ -305,6 +305,6 @@
         document.body.appendChild(pricing);
       })();
     </script>
-    <script src="mobile-menu.js?v=2" defer></script>
+    <script src="mobile-menu.js?v=4" defer></script>
   </body>
 </html>

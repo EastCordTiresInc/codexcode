@@ -1,5 +1,5 @@
 const { isShopFetch, notFound } = require('./lib/same-site-request');
-const { loadUsedInventoryRows } = require('./lib/used-tire-catalog');
+const { inStockRow, loadUsedInventoryRows } = require('./lib/used-tire-catalog');
 
 const PUBLIC_FEED_FIELDS = [
   'id',
@@ -64,7 +64,7 @@ exports.handler = async function getUsedInventory(event) {
   if (!isShopFetch(event)) return notFound();
 
   try {
-    const rows = (await loadUsedInventoryRows()).map(publicFeedRow);
+    const rows = (await loadUsedInventoryRows()).filter(inStockRow).map(publicFeedRow);
     const fresh = Boolean(event.queryStringParameters?.fresh);
     return jsonResponse(200, rows, fresh ? 'no-store' : 'public, max-age=60');
   } catch (error) {

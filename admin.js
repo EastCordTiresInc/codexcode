@@ -939,7 +939,7 @@
         showLocalDemo(isDateValue(initialDate) ? initialDate : '');
         return;
       }
-      showGate('Log in with info@eastcordtires.ca to open the admin dashboard.');
+      showGate('Log in with a staff account to open the admin dashboard.');
       return;
     }
 

@@ -857,7 +857,7 @@ function formatSearchSummary(filters) {
   }
 
   if (filters.listing === 'sale') {
-    parts.push('sale');
+    parts.push('older DOT');
   }
 
   return parts.join(' · ');
@@ -875,7 +875,7 @@ function syncListingHeading(filters) {
   const title = document.querySelector('#inventory-results-title');
   const note = document.querySelector('[data-inventory-sale-note]');
   const sale = filters?.listing === 'sale';
-  if (title) title.textContent = sale ? 'Sale' : 'Used tires';
+  if (title) title.textContent = sale ? 'Older DOT' : 'Used tires';
   if (note) note.hidden = true;
 }
 

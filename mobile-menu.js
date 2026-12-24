@@ -89,9 +89,28 @@
     });
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initializeMobileMenu, { once: true });
-  } else {
+  function loadConsentBanner() {
+    if (/\/admin(?:\/|$|-)/i.test(location.pathname) || /\/admin\.html$/i.test(location.pathname)) return;
+    if (document.querySelector('script[data-eastcord-consent]')) return;
+    const css = document.createElement('link');
+    css.rel = 'stylesheet';
+    css.href = '/consent.css?v=2';
+    document.head.appendChild(css);
+    const script = document.createElement('script');
+    script.src = '/consent.js?v=2';
+    script.defer = true;
+    script.dataset.eastcordConsent = '1';
+    document.body.appendChild(script);
+  }
+
+  function start() {
     initializeMobileMenu();
+    loadConsentBanner();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', start, { once: true });
+  } else {
+    start();
   }
 })();

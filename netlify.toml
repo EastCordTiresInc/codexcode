@@ -27,6 +27,9 @@
 [functions."render-used-tire"]
   included_files = ["used-tire.html", "used-tire-slug.js"]
 
+[functions."serve-admin-page"]
+  included_files = ["admin.html", "admin-blog.html", "admin-installers.html", "admin-orders.html", "admin-calendar.html", "admin-inventory.html", "admin-inventory-history.html", "admin-phone-appointments.html", "admin-job-photos.html"]
+
 [functions."get-drive-photos"]
   included_files = ["assets/drive-photo-cache.json", "assets/tire-photo-cache.json"]
 
@@ -189,7 +192,7 @@
 
 [[redirects]]
   from = "/admin/inventory/history"
-  to = "/admin-inventory-history.html"
+  to = "/.netlify/functions/serve-admin-page?page=history"
   status = 200
   force = true
 
@@ -202,7 +205,7 @@
 
 [[redirects]]
   from = "/admin/phone-appointments"
-  to = "/admin-phone-appointments.html"
+  to = "/.netlify/functions/serve-admin-page?page=phone"
   status = 200
   force = true
 
@@ -275,7 +278,7 @@
 
 [[redirects]]
   from = "/admin/job-photos"
-  to = "/admin-job-photos.html"
+  to = "/.netlify/functions/serve-admin-page?page=job-photos"
   status = 200
   force = true
 
@@ -288,7 +291,7 @@
 
 [[redirects]]
   from = "/admin/installers"
-  to = "/admin-installers.html"
+  to = "/.netlify/functions/serve-admin-page?page=installers"
   status = 200
   force = true
 
@@ -301,7 +304,7 @@
 
 [[redirects]]
   from = "/admin/calendar"
-  to = "/admin-calendar.html"
+  to = "/.netlify/functions/serve-admin-page?page=calendar"
   status = 200
   force = true
 
@@ -314,7 +317,7 @@
 
 [[redirects]]
   from = "/admin/inventory"
-  to = "/admin-inventory.html"
+  to = "/.netlify/functions/serve-admin-page?page=inventory"
   status = 200
   force = true
 
@@ -333,7 +336,7 @@
 
 [[redirects]]
   from = "/admin/orders"
-  to = "/admin-orders.html"
+  to = "/.netlify/functions/serve-admin-page?page=orders"
   status = 200
   force = true
 
@@ -346,7 +349,7 @@
 
 [[redirects]]
   from = "/admin/blog"
-  to = "/admin-blog.html"
+  to = "/.netlify/functions/serve-admin-page?page=blog"
   status = 200
   force = true
 
@@ -461,7 +464,7 @@
 
 [[redirects]]
   from = "/admin"
-  to = "/admin.html"
+  to = "/.netlify/functions/serve-admin-page?page=home"
   status = 200
   force = true
 
@@ -762,3 +765,60 @@
   for = "/assets/*"
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+    Content-Security-Policy-Report-Only = "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://app.tireconnect.ca https://js.stripe.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.stripe.com https://app.tireconnect.ca https://*.tireconnect.ca; frame-src https://js.stripe.com https://hooks.stripe.com https://checkout.stripe.com https://app.tireconnect.ca https://*.tireconnect.ca; frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://checkout.stripe.com"
+
+[[edge_functions]]
+  function = "admin-gate"
+  path = "/admin"
+
+[[edge_functions]]
+  function = "admin-gate"
+  path = "/admin/"
+
+[[edge_functions]]
+  function = "admin-gate"
+  path = "/admin/*"
+
+[[edge_functions]]
+  function = "admin-gate"
+  path = "/admin.html"
+
+[[edge_functions]]
+  function = "admin-gate"
+  path = "/admin-blog.html"
+
+[[edge_functions]]
+  function = "admin-gate"
+  path = "/admin-installers.html"
+
+[[edge_functions]]
+  function = "admin-gate"
+  path = "/admin-orders.html"
+
+[[edge_functions]]
+  function = "admin-gate"
+  path = "/admin-calendar.html"
+
+[[edge_functions]]
+  function = "admin-gate"
+  path = "/admin-inventory.html"
+
+[[edge_functions]]
+  function = "admin-gate"
+  path = "/admin-inventory-history.html"
+
+[[edge_functions]]
+  function = "admin-gate"
+  path = "/admin-phone-appointments.html"
+
+[[edge_functions]]
+  function = "admin-gate"
+  path = "/admin-job-photos.html"

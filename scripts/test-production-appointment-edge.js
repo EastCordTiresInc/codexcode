@@ -71,23 +71,20 @@ async function assertStep(page, index) {
     assert.match(await page.locator('[data-review-location]').innerText(), /123 Test Street|Milton/i);
     assert.match(await page.locator('[data-review-date]').innerText(), /2026|Sep|September/i);
     await page.locator('.appointment-submit').click();
-    await page.locator('[data-login-required-block]').waitFor({ state: 'visible' });
-    const loginHref = await page.locator('[data-appointment-login]').getAttribute('href');
-    const signupHref = await page.locator('[data-appointment-signup]').getAttribute('href');
-    assert.match(String(loginHref || ''), /appointment(?:\.html)?/);
-    assert.match(String(signupHref || ''), /appointment(?:\.html)?/);
-    assert.doesNotMatch(String(loginHref || ''), /new-tires/);
-    assert.match(page.url(), /appointment/);
+    await page.waitForURL(/\/cart(?:\.html)?(?:$|\?)/);
     const appointmentCartCount = await page.evaluate(() => (
       window.EastCordAccount?.getCart?.().filter((item) => item.type === 'appointment').length || 0
     ));
-    assert.strictEqual(appointmentCartCount, 0);
+    assert.ok(appointmentCartCount > 0);
+    await page.locator('[data-appointment-pay-auth]').waitFor({ state: 'visible' });
+    await page.locator('[data-guest-checkout-button]').click();
+    await page.locator('[data-guest-checkout-fields]').waitFor({ state: 'visible' });
     assert.deepStrictEqual(errors, []);
 
     console.log('ok  production mobile wizard advances through all five steps');
     console.log('ok  out-of-area city blocks progression and displays warning');
     console.log('ok  valid mobile address, date, and time reach review');
-    console.log('ok  logged-out submit is blocked before any cart write');
+    console.log('ok  logged-out submit adds the appointment and opens guest checkout');
     console.log('ok  no overflow or browser errors through the production flow');
   } finally {
     await browser.close();

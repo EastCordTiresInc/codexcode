@@ -735,7 +735,7 @@
     const email = String(profile?.email || '').trim().toLowerCase();
     const isStaff = window.EastCordAccount.isStaffAdminEmail?.(email) || email === ADMIN_EMAIL;
     if (!email) {
-      showGate('Log in with info@eastcordtires.ca to open the admin dashboard.');
+      showGate('Log in with a staff account to open the admin dashboard.');
       return;
     }
     if (!isStaff) {

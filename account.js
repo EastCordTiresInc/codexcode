@@ -141,10 +141,60 @@ function getRedirectTarget(defaultTarget = '/account') {
   return candidate.startsWith('/') && !candidate.startsWith('//') ? candidate : defaultTarget;
 }
 
-function goToRedirectTarget(defaultTarget = '/account') {
+async function mintAdminGateCookie() {
+  const token = await getAccessToken();
+  if (!token) return false;
+  try {
+    const response = await fetch('/.netlify/functions/admin-session', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      credentials: 'same-origin',
+    });
+    return response.ok;
+  } catch (error) {
+    logDeveloperError('Admin gate cookie could not be set.', error);
+    return false;
+  }
+}
+
+async function clearAdminGateCookie() {
+  try {
+    await fetch('/.netlify/functions/admin-session', {
+      method: 'DELETE',
+      credentials: 'same-origin',
+    });
+  } catch (error) {
+    logDeveloperError('Admin gate cookie could not be cleared.', error);
+  }
+}
+
+function isAdminPath(path) {
+  return String(path || '').startsWith('/admin');
+}
+
+async function goToAdminPath(path) {
+  await mintAdminGateCookie();
+  window.location.href = path;
+}
+
+async function goToRedirectTarget(defaultTarget = '/account') {
   const redirectTo = getRedirectTarget(defaultTarget);
   clearStoredAuthRedirect();
+  if (isAdminPath(redirectTo)) await mintAdminGateCookie();
   window.location.href = redirectTo;
+}
+
+async function resumeAdminGateIfNeeded() {
+  const path = window.location.pathname.replace(/\/$/, '') || '/';
+  if (path !== '/login') return;
+  const redirectTo = getRedirectTarget('');
+  if (!isAdminPath(redirectTo)) return;
+  const profile = await getCurrentProfile();
+  if (!profile) return;
+  const minted = await mintAdminGateCookie();
+  if (!minted) return;
+  clearStoredAuthRedirect();
+  window.location.replace(redirectTo);
 }
 
 function isStaffAdminEmail(email) {
@@ -191,7 +241,7 @@ function syncInstallerNav(profile) {
     }
   });
   if (installer && isInstallerCustomerPage()) {
-    window.location.replace('/admin/job-photos');
+    goToAdminPath('/admin/job-photos');
   }
 }
 
@@ -1732,6 +1782,7 @@ async function signOutCustomer() {
     }
     await client.auth.signOut();
   }
+  await clearAdminGateCookie();
   removeStorageKeys(localStorage, CART_STORAGE_KEYS);
   removeStorageKeys(sessionStorage, CART_STORAGE_KEYS);
   localStorage.removeItem(ACCOUNT_USED_TIRE_CART_KEY);
@@ -2130,17 +2181,17 @@ function bindAuthForms() {
       const role = session?.user?.app_metadata?.role || session?.user?.user_metadata?.role;
       if (role === 'installer') {
         clearStoredAuthRedirect();
-        window.location.href = '/admin/job-photos';
+        await goToAdminPath('/admin/job-photos');
         return;
       }
       const redirectTarget = getRedirectTarget('/account');
       const goingToAccount = redirectTarget === '/account' || redirectTarget === '/account';
       if (isStaffAdminEmail(email) && goingToAccount) {
         clearStoredAuthRedirect();
-        window.location.href = '/admin';
+        await goToAdminPath('/admin');
         return;
       }
-      goToRedirectTarget('/account');
+      await goToRedirectTarget('/account');
     } catch (error) {
       setAuthMessage(error.message || 'Login could not be completed.', 'error');
     }
@@ -2455,7 +2506,7 @@ async function hydrateAccountPage() {
 
     const profile = await getCurrentProfile();
     if (isInstallerProfile(profile)) {
-      window.location.replace('/admin/job-photos');
+      await goToAdminPath('/admin/job-photos');
       return;
     }
     if (!profile) {
@@ -2657,4 +2708,5 @@ document.addEventListener('DOMContentLoaded', () => {
   bindBalancePayments();
   hydrateAccountPage();
   updateAuthNavigation();
+  resumeAdminGateIfNeeded();
 });
