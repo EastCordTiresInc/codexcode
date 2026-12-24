@@ -114,9 +114,9 @@
                 <fieldset class="new-tire-location-menu">
                   <legend>Where should we install?</legend>
                   <div class="new-tire-location-options">
-                    <button type="button" class="new-tire-location-option" data-install-location-option="mobile" aria-pressed="false">
+                    <button type="button" class="new-tire-location-option" data-install-location-option="mobile" data-mobile-detail="Milton, Oakville, Brampton, and Mississauga" aria-pressed="false" aria-disabled="true" disabled>
                       <strong>Mobile Service</strong>
-                      <span>Milton, Oakville, Brampton, and Mississauga</span>
+                      <span>Coming soon</span>
                     </button>
                     <button type="button" class="new-tire-location-option" data-install-location-option="shop" aria-pressed="false">
                       <strong>EastCord shop</strong>
@@ -291,9 +291,14 @@
           var services = document.createElement('script');
           services.src = 'appointment-services.js?v=5';
           services.onload = function () {
-            var cart = document.createElement('script');
-            cart.src = 'tire-cart.js?v=20';
-            document.body.appendChild(cart);
+            var capabilities = document.createElement('script');
+            capabilities.src = 'capabilities.js?v=2';
+            capabilities.onload = function () {
+              var cart = document.createElement('script');
+              cart.src = 'tire-cart.js?v=21';
+              document.body.appendChild(cart);
+            };
+            document.body.appendChild(capabilities);
           };
           document.body.appendChild(services);
         };

@@ -9,6 +9,7 @@ const { requireAdminUser } = require('./lib/admin-auth');
 const { sendEmail, buildBrandedEmail, detailRowsHtml, CONTACT_EMAIL, SITE_ORIGIN } = require('./lib/send-email');
 const { sendSms } = require('./lib/send-sms');
 const { stripeExpiresAt } = require('./lib/payment-window');
+const { mobileServiceEnabled } = require('./lib/capabilities');
 
 const STRIPE_KEY_MISSING_MESSAGE = 'Stripe checkout is missing STRIPE_SECRET_KEY in Netlify environment variables.';
 const SLOT_UNAVAILABLE_MESSAGE = 'One or more appointment times are no longer available. Please choose another time.';
@@ -641,6 +642,9 @@ async function emailPhonePaymentLink({ customer, booking, serviceName, amount, u
 function validateBookingFields(booking, customer, ordersById = {}) {
   const city = fieldValue(booking.city);
   const shop = isShopInstall(booking);
+  if (!shop && !mobileServiceEnabled()) {
+    return 'Mobile service is coming soon. Please choose the EastCord shop.';
+  }
   const requiredFields = {
     'account email': fieldValue(customer.email),
     'phone number': fieldValue(customer.phone || booking.customerPhone),

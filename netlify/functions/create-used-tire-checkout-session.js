@@ -7,6 +7,7 @@ const { slotTakenBySomeoneElse, SLOT_TAKEN_MESSAGE } = require('./lib/payment-wi
 const { isStripeTestMode } = require('./lib/stripe-mode');
 const { getUsedTireUnitPrice, isMarkdownStock, listedSetCount, priceForSetQuantity, MARKDOWN_PERCENT } = require('./lib/used-tire-pricing');
 const { inventoryTableName, isDevInventoryTable } = require('./lib/inventory-table');
+const { mobileServiceEnabled } = require('./lib/capabilities');
 
 function json(statusCode, payload) {
   return {
@@ -125,7 +126,10 @@ function readInstallation(payload) {
   const date = String(installation.date || '').trim();
   const time = String(installation.time || '').trim();
   const tomorrow = torontoDate(1);
-  if (!location) return { ok: false, message: 'Choose mobile service or the EastCord shop before ordering installation.' };
+  if (!location) return { ok: false, message: mobileServiceEnabled() ? 'Choose mobile service or the EastCord shop before ordering installation.' : 'Choose the EastCord shop before ordering installation.' };
+  if (location === 'mobile' && !mobileServiceEnabled()) {
+    return { ok: false, message: 'Mobile service is coming soon. Choose the EastCord shop for installation.' };
+  }
   if (plate.length < 2) return { ok: false, message: 'Enter the license plate for this installation.' };
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < tomorrow) {
     return { ok: false, message: 'Choose an appointment date and time before payment.' };

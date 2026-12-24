@@ -65,8 +65,14 @@ function selectedFulfillment() {
   return selected?.value || '';
 }
 
+function mobileServiceEnabled() {
+  return window.EastCordCapabilities?.mobileServiceEnabled?.() === true;
+}
+
 function installSelected() {
-  return selectedFulfillment() === 'Installation' && (installLocation === 'shop' || installLocation === 'mobile');
+  if (selectedFulfillment() !== 'Installation') return false;
+  if (installLocation === 'shop') return true;
+  return installLocation === 'mobile' && mobileServiceEnabled();
 }
 
 function updateTireCheckoutButtonState() {
@@ -569,7 +575,7 @@ function readInstallCustomer(profile) {
   if (!INSTALL_TIME_WINDOWS.includes(time) || (arrivalDay && start !== null && start < INSTALL_ARRIVAL_START_MINUTES)) {
     return { ok: false, message: 'The first installation day starts at 1:00 PM. Choose a later time.', focus: '[data-install-time-toggle]' };
   }
-  const location = installLocation === 'mobile' ? 'mobile' : 'shop';
+  const location = installLocation === 'mobile' && mobileServiceEnabled() ? 'mobile' : 'shop';
   let address = '600 Harrop Drive, Milton, Ontario';
   let city = 'Milton';
   let postal = '';
@@ -705,8 +711,10 @@ async function startTireStripeCheckout() {
   let installation = null;
   let ready = readCheckoutCustomer(profile);
   if (selectedFulfillment() === 'Installation') {
-    if (installLocation !== 'shop' && installLocation !== 'mobile') {
-      setCartMessage('Choose mobile service or the EastCord shop before ordering installation.');
+    if (installLocation !== 'shop' && !(installLocation === 'mobile' && mobileServiceEnabled())) {
+      setCartMessage(mobileServiceEnabled()
+        ? 'Choose mobile service or the EastCord shop before ordering installation.'
+        : 'Choose the EastCord shop before ordering installation. Mobile service is coming soon.');
       return;
     }
     ready = readInstallCustomer(profile);
@@ -783,6 +791,7 @@ function bindCartEvents() {
     const location = event.target.closest('[data-install-location-option]');
     if (location && !location.disabled) {
       const choice = location.dataset.installLocationOption;
+      if (choice === 'mobile' && !mobileServiceEnabled()) return;
       installLocation = choice === 'mobile' || choice === 'shop' ? choice : '';
       syncInstallPanel();
       return;
@@ -848,6 +857,8 @@ function bindCartEvents() {
 }
 
 async function initTireCart() {
+  window.EastCordCapabilities?.applyMobileServiceOptions?.();
+  if (!mobileServiceEnabled() && installLocation === 'mobile') installLocation = '';
   bindCartEvents();
   tireCart = readTireCart();
   renderTireCart();
