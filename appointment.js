@@ -1402,7 +1402,8 @@
 
   function applyInstallLocation(location, { clearMobile = false } = {}) {
     const requested = location === 'mobile' || location === 'shop' ? location : '';
-    const next = requested === 'mobile' ? '' : requested;
+    const mobileAllowed = window.EastCordCapabilities?.mobileServiceEnabled?.() === true;
+    const next = requested === 'mobile' && !mobileAllowed ? '' : requested;
     if (els.installLocationField) els.installLocationField.value = next;
     els.installLocationOptions?.querySelectorAll('[data-install-location-option]').forEach((button) => {
       const selected = button.dataset.installLocationOption === next;
@@ -2022,6 +2023,7 @@
   async function initializeAppointmentPage() {
     if (state.initialized) return;
     cacheElements();
+    window.EastCordCapabilities?.applyMobileServiceOptions?.();
     state.initialized = true;
 
     console.log('[EastCord appointment automation] appointment.js loaded.');

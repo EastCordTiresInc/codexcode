@@ -1,4 +1,5 @@
 const { sendEmail, CONTACT_EMAIL, ACCOUNT_URL, APPOINTMENT_URL, buildBrandedEmail, detailRowsHtml } = require('./send-email');
+const { mobileServiceEnabled } = require('./capabilities');
 
 function roundMoney(value) {
   const amount = Number(value);
@@ -626,6 +627,8 @@ async function attachAppointmentsToNewTireOrder({
 
   for (const item of appointments) {
     if (!item || !(item.serviceId || item.service_id || item.preferredDate || item.preferred_date)) continue;
+    const location = String(item.installLocation || item.install_location || '').trim().toLowerCase();
+    if (location === 'mobile' && !mobileServiceEnabled()) continue;
     const bookingId = String(item.bookingId || '').trim();
     if (isUuid(bookingId)) {
       const update = {

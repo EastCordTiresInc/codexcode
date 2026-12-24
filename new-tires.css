@@ -956,6 +956,28 @@
   display: none;
 }
 
+.new-tire-mobile-fields[hidden] {
+  display: none;
+}
+
+.new-tire-mobile-fields {
+  display: grid;
+  gap: 10px;
+}
+
+.new-tire-mobile-place {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+  gap: 10px;
+}
+
+.new-tire-mobile-note {
+  margin: 0;
+  color: #5b616b;
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
 .new-tire-fulfillment-form:has([data-shop-booking]:not([hidden])) {
   grid-template-columns: minmax(0, 1.05fr) minmax(280px, 0.95fr);
   column-gap: 28px;

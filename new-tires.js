@@ -63,6 +63,38 @@
   let installSlot = null;
   let widgetCustomerDetails = { first: '', last: '', email: '', phone: '', contact: '' };
   let installLocation = '';
+  const MOBILE_SERVICE_CITIES = ['Milton', 'Oakville', 'Brampton', 'Mississauga'];
+  const MOBILE_POSTAL_CODE = /^[A-Z]\d[A-Z]\s?\d[A-Z]\d$/i;
+
+  function mobileServiceEnabled() {
+    return window.EastCordCapabilities?.mobileServiceEnabled?.() === true;
+  }
+
+  function installLocationReady() {
+    return installLocation === 'shop' || (installLocation === 'mobile' && mobileServiceEnabled());
+  }
+
+  function installAddressValue() {
+    return String(document.querySelector('[data-install-address]')?.value || '').trim();
+  }
+
+  function installCityValue() {
+    return String(document.querySelector('[data-install-city]')?.value || '').trim();
+  }
+
+  function installPostalValue() {
+    return String(document.querySelector('[data-install-postal]')?.value || '').trim().toUpperCase();
+  }
+
+  function mobileInstallReady() {
+    if (installLocation !== 'mobile' || !mobileServiceEnabled()) return { ok: true };
+    if (installAddressValue().length < 5) return { ok: false, message: 'Enter the address for mobile service.', focus: '[data-install-address]' };
+    if (!MOBILE_SERVICE_CITIES.includes(installCityValue())) {
+      return { ok: false, message: 'EastCord mobile tire service is currently available in Milton, Oakville, Brampton, and Mississauga only.', focus: '[data-install-city]' };
+    }
+    if (!MOBILE_POSTAL_CODE.test(installPostalValue())) return { ok: false, message: 'Enter a postal code for mobile service.', focus: '[data-install-postal]' };
+    return { ok: true };
+  }
   let skipOrderDetails = false;
   let orderDetailsClicks = 0;
   let orderContinueSubmitted = false;
@@ -2529,7 +2561,7 @@
   }
 
   function refreshShopPriceSummary() {
-    if (selectedFulfillment() !== 'Installation' || installLocation !== 'shop') return;
+    if (selectedFulfillment() !== 'Installation' || !installLocationReady()) return;
     const label = document.querySelector('[data-new-tire-selected-label]');
     if (label && hasCapturedTire()) label.innerHTML = selectedTireFactsHtml(selectedQuote);
     const price = document.querySelector('[data-install-price]');
@@ -2656,7 +2688,7 @@
     const onSummary = isWidgetSummaryPage() && !isWidgetCheckoutPage() && !isWidgetOrderDetailsPage() && !isWidgetCardPage();
     const showOrder = onSummary && (
       (fulfillmentChosenByUser && selectedFulfillment() === 'Pickup')
-      || (selectedFulfillment() === 'Installation' && installLocation === 'shop')
+      || (selectedFulfillment() === 'Installation' && installLocationReady())
     );
     const bottom = document.querySelector('[data-book-and-pay]');
     if (bottom) bottom.hidden = !showOrder;
@@ -2779,17 +2811,20 @@
       button.classList.toggle('is-selected', selected);
       if (!button.disabled) button.setAttribute('aria-pressed', selected ? 'true' : 'false');
     });
-    const showShop = installing && installLocation === 'shop';
-    if (shop) shop.hidden = !showShop;
+    const showInstall = installing && installLocationReady();
+    const showMobile = installing && installLocation === 'mobile' && mobileServiceEnabled();
+    const mobileFields = document.querySelector('[data-mobile-install-fields]');
+    if (shop) shop.hidden = !showInstall;
+    if (mobileFields) mobileFields.hidden = !showMobile;
     const selectedTire = document.querySelector('[data-new-tire-selected]');
-    if (selectedTire) selectedTire.hidden = !showShop || !hasCapturedTire();
-    if (price && showShop) price.innerHTML = installPriceMarkup();
+    if (selectedTire) selectedTire.hidden = !showInstall || !hasCapturedTire();
+    if (price && showInstall) price.innerHTML = installPriceMarkup();
     if (summary) {
-      const markup = showShop ? priceSummaryMarkup() : '';
+      const markup = showInstall ? priceSummaryMarkup() : '';
       summary.hidden = !markup;
       summary.innerHTML = markup;
     }
-    if (showShop) {
+    if (showInstall) {
       syncInstallSlotChoices();
       syncBookAndPayButton();
     }
@@ -2798,14 +2833,17 @@
   }
 
   function installShopNote() {
-    if (selectedFulfillment() !== 'Installation' || installLocation !== 'shop') return '';
+    if (selectedFulfillment() !== 'Installation' || !installLocationReady()) return '';
     const quote = offRimInstallQuote();
     const plate = installPlateValue();
     const price = quote.ok
       ? `Off-rim swap + balance × ${quote.qty}, ${quote.band.label}, ${moneyAmount(quote.unitPrice)} per tire, total ${moneyAmount(quote.total)}.`
       : '';
+    const place = installLocation === 'mobile'
+      ? `Mobile install at ${installAddressValue()}, ${installCityValue()} ${installPostalValue()}.`
+      : 'Install at the EastCord shop.';
     return [
-      'Install at the EastCord shop.',
+      place,
       plate ? `License plate: ${plate}` : '',
       price,
     ].filter(Boolean).join(' ');
@@ -2853,7 +2891,7 @@
     const captured = hasCapturedTire();
     const installing = selectedFulfillment() === 'Installation';
 
-    if (selected) selected.hidden = !captured || !installing || installLocation !== 'shop';
+    if (selected) selected.hidden = !captured || !installing || !installLocationReady();
     if (selectedEmpty) selectedEmpty.hidden = true;
     if (selectedLabel) selectedLabel.innerHTML = selectedTireFactsHtml(selectedQuote);
     if (auth) auth.hidden = signedIn;
@@ -2911,7 +2949,9 @@
       const plate = installPlateValue();
       const when = chosenInstallDateTime();
       return [
-        'EastCord fulfillment: Off-rim swap + balance booked with these new tires at the EastCord shop, 600 Harrop Drive, Milton.',
+        installLocation === 'mobile'
+          ? `EastCord fulfillment: Off-rim swap + balance booked with these new tires as mobile service at ${installAddressValue()}, ${installCityValue()} ${installPostalValue()}.`
+          : 'EastCord fulfillment: Off-rim swap + balance booked with these new tires at the EastCord shop, 600 Harrop Drive, Milton.',
         plate ? `License plate: ${plate}` : '',
         when ? `Appointment: ${when}` : '',
       ].filter(Boolean).join(' ');
@@ -2938,8 +2978,10 @@
       if (phone.replace(/\D/g, '').length < 10) return { ok: false, message: 'Enter a phone number with at least 10 digits before payment.', customer };
       if (contact !== 'email' && contact !== 'phone') return { ok: false, message: 'Choose email or phone as the way to reach you.', customer };
     }
-    if (selectedFulfillment() === 'Installation' && installLocation === 'shop') {
+    if (selectedFulfillment() === 'Installation' && installLocationReady()) {
       if (installPlateValue().length < 2) return { ok: false, message: 'Enter the license plate for this installation.', customer, focus: '[data-install-plate]' };
+      const mobileReady = mobileInstallReady();
+      if (!mobileReady.ok) return { ok: false, message: mobileReady.message, customer, focus: mobileReady.focus };
       if (!chosenInstallDateTime()) return { ok: false, message: 'Choose an appointment date and time before payment.', customer, focus: '[data-install-date]' };
     }
     return { ok: true, customer };
@@ -2949,7 +2991,7 @@
     const box = document.querySelector('[data-summary-customer]');
     if (!box) return;
     const onSummary = isWidgetSummaryPage() && !isWidgetCheckoutPage() && !isWidgetOrderDetailsPage() && !isWidgetCardPage();
-    const showShopFields = onSummary && selectedFulfillment() === 'Installation' && installLocation === 'shop';
+    const showShopFields = onSummary && selectedFulfillment() === 'Installation' && installLocationReady();
     const show = showShopFields || (onSummary && fulfillmentChosenByUser && selectedFulfillment() === 'Pickup');
     box.hidden = !show;
     const form = box.closest('form') || document;
@@ -3563,11 +3605,12 @@
   }
 
   function installationAppointmentForOrder() {
-    if (selectedFulfillment() !== 'Installation' || installLocation !== 'shop') return null;
+    if (selectedFulfillment() !== 'Installation' || !installLocationReady()) return null;
     const date = String(document.querySelector('[data-install-date]')?.value || installSlot?.date || '').trim();
     const time = String(document.querySelector('[data-install-time]')?.value || installSlot?.time || '').trim();
     const plate = installPlateValue();
     if (!date || !time || plate.length < 2) return null;
+    if (!mobileInstallReady().ok) return null;
     const booking = installBookingQuote();
     const priced = booking.ok ? booking.priced : null;
     const qty = booking.ok ? booking.quantity : selectedTireQty();
@@ -3590,9 +3633,10 @@
       vehiclePlateNumber: plate,
       numberOfTires: qty,
       tireSize: selectedQuote?.tires?.[0]?.size || '',
-      installLocation: 'shop',
-      city: 'Milton',
-      fullServiceAddress: '600 Harrop Drive, Milton, Ontario',
+      installLocation: installLocation === 'mobile' ? 'mobile' : 'shop',
+      city: installLocation === 'mobile' ? installCityValue() : 'Milton',
+      postalCode: installLocation === 'mobile' ? installPostalValue() : '',
+      fullServiceAddress: installLocation === 'mobile' ? installAddressValue() : '600 Harrop Drive, Milton, Ontario',
       additionalNotes: 'Booked from the new tire order. The customer details came from the tire checkout, and installation is included in that payment.',
       linkedTires: linkedTiresForAppointment(),
       newTirePurchasedAt: new Date().toISOString(),
@@ -3983,9 +4027,18 @@
       return { saved: false };
     }
     if (selectedFulfillment() === 'Installation') {
-      if (installLocation !== 'shop') {
-        setFulfillmentMessage('Choose the EastCord shop to continue. Mobile service is coming soon.', true);
+      if (!installLocationReady()) {
+        setFulfillmentMessage(mobileServiceEnabled()
+          ? 'Choose mobile service or the EastCord shop to continue.'
+          : 'Choose the EastCord shop to continue. Mobile service is coming soon.', true);
         syncFulfillmentUi();
+        return { saved: false };
+      }
+      const mobileReady = mobileInstallReady();
+      if (!mobileReady.ok) {
+        setFulfillmentMessage(mobileReady.message, true);
+        syncFulfillmentUi();
+        document.querySelector(mobileReady.focus)?.focus();
         return { saved: false };
       }
       if (installPlateValue().length < 2) {
@@ -4506,7 +4559,9 @@
     document.querySelector('[data-install-location-options]')?.addEventListener('click', (event) => {
       const button = event.target.closest('[data-install-location-option]');
       if (!button || button.disabled) return;
-      installLocation = button.dataset.installLocationOption === 'shop' ? 'shop' : '';
+      const choice = button.dataset.installLocationOption;
+      const mobileAllowed = window.EastCordCapabilities?.mobileServiceEnabled?.() === true;
+      installLocation = choice === 'shop' || (choice === 'mobile' && mobileAllowed) ? choice : '';
       logFlow('panel.installLocation', installLocation);
       syncInstallDetails();
     });
@@ -4586,6 +4641,7 @@
 
   window.addEventListener('DOMContentLoaded', () => {
     logFlow('page.ready', { host: window.location.host });
+    window.EastCordCapabilities?.applyMobileServiceOptions?.();
     bindPage();
     initTireConnect();
     refreshProfile();
