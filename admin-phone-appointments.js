@@ -1,5 +1,4 @@
 (() => {
-  const ADMIN_EMAIL = 'info@eastcordtires.ca';
   const TIME_WINDOWS = Object.freeze([
     '8:00 AM - 9:00 AM',
     '9:00 AM - 10:00 AM',
@@ -51,6 +50,7 @@
 
   let location = 'shop';
   let bookedTimes = new Set();
+  let staffEmail = '';
 
   function escapeHtml(value) {
     return String(value ?? '')
@@ -91,7 +91,7 @@
     if (els.gate) els.gate.hidden = true;
     if (els.dashboard) els.dashboard.hidden = false;
     if (els.chrome) els.chrome.hidden = false;
-    if (els.staffEmail) els.staffEmail.textContent = email || ADMIN_EMAIL;
+    if (els.staffEmail) els.staffEmail.textContent = email || '';
   }
 
   function setStatus(message, tone = '') {
@@ -270,7 +270,7 @@
     if (!name || !email || phone.replace(/\D/g, '').length < 10) {
       return { ok: false, message: 'Enter the customer name, email, and a 10-digit phone number.' };
     }
-    if (email.toLowerCase() === ADMIN_EMAIL) {
+    if (staffEmail && email.toLowerCase() === staffEmail) {
       return { ok: false, message: 'Enter the customer email, not the staff login.' };
     }
     return { ok: true, customer: { name, email, phone } };
@@ -581,7 +581,7 @@
     }
     const profile = await window.EastCordAccount.getCurrentProfile?.();
     const email = String(profile?.email || '').trim().toLowerCase();
-    const isStaff = window.EastCordAccount.isStaffAdminEmail?.(email) || email === ADMIN_EMAIL;
+    const isStaff = (await window.EastCordAccount.getStaffRole?.()) === 'admin';
     if (!email) {
       showGate('Log in with a staff account to open the admin dashboard.');
       return;
@@ -590,6 +590,7 @@
       showGate('Only the EastCord staff account can open this page.');
       return;
     }
+    staffEmail = email;
     showDashboard(email);
     if (els.date) els.date.min = torontoToday();
     renderTimes();

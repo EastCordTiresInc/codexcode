@@ -180,8 +180,8 @@ async function runHttpTests(base = 'http://localhost:8888') {
     { path: '/admin/orders', mustInclude: ['Waiting for tires', 'data-admin-orders-filter', 'admin-orders.js?v=9'] },
     { path: '/admin/blog', mustInclude: ['Publish to site', 'data-admin-blog-form', 'admin-blog.js?v=1', '/admin/installers'] },
     { path: '/admin/installers', mustInclude: ['data-admin-installers-form', 'admin-installers.js?v=1', 'Public form'] },
-    { path: '/admin/job-photos', mustInclude: ['Upcoming appointments are listed here', 'Blurry or shaky photos are not accepted', 'data-admin-finished', 'data-admin-car-map', 'admin-job-photos.js?v=20', 'Job photos'] },
-    { path: '/blog/', mustInclude: ['data-blog-featured', 'blog.js?v=7'] },
+    { path: '/admin/job-photos', mustInclude: ['Upcoming appointments are listed here', 'Blurry or shaky photos are not accepted', 'data-admin-finished', 'data-admin-car-map', 'admin-job-photos.js?v=21', 'Job photos'] },
+    { path: '/blog/', mustInclude: ['data-blog-featured', 'blog.js?v=8'] },
     { path: '/installer-application', mustInclude: ['data-installer-form', 'local-installers.js?v=7', 'data-required-group'] },
   ];
 
@@ -205,7 +205,7 @@ async function runHttpTests(base = 'http://localhost:8888') {
     '/admin.css?v=34',
     '/admin-blog.js?v=1',
     '/admin-installers.js?v=1',
-    '/blog.js?v=7',
+    '/blog.js?v=8',
     '/admin.js?v=17',
     '/admin-calendar.js?v=5',
     '/admin-inventory.js?v=40',

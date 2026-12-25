@@ -3,7 +3,6 @@ const CART_KEY = 'eastcord_cart_v1';
 const ACCOUNT_SETUP_MESSAGE = 'Account signup is being connected. Please contact EastCord Tires or check back soon.';
 const EMAIL_CONFIRMATION_MESSAGE = 'Account created. Please check your email to confirm your account, then log in.';
 const EXISTING_MEMBER_LOGIN_MESSAGE = 'This email already has an EastCord Tires account. Please sign in.';
-const STAFF_ADMIN_EMAIL = 'info@eastcordtires.ca';
 const PASSWORD_RECOVERY_KEY = 'eastcord_password_recovery_pending';
 const TAX_RATE = 0.13;
 const CUSTOMER_CART_TYPES = new Set(['appointment', 'used_tire']);
@@ -143,18 +142,24 @@ function getRedirectTarget(defaultTarget = '/account') {
 
 async function mintAdminGateCookie() {
   const token = await getAccessToken();
-  if (!token) return false;
+  if (!token) return '';
   try {
     const response = await fetch('/.netlify/functions/admin-session', {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}` },
       credentials: 'same-origin',
     });
-    return response.ok;
+    if (!response.ok) return '';
+    const body = await response.json().catch(() => ({}));
+    return body.role === 'admin' || body.role === 'installer' ? body.role : '';
   } catch (error) {
     logDeveloperError('Admin gate cookie could not be set.', error);
-    return false;
+    return '';
   }
+}
+
+async function getStaffRole() {
+  return mintAdminGateCookie();
 }
 
 async function clearAdminGateCookie() {
@@ -197,8 +202,8 @@ async function resumeAdminGateIfNeeded() {
   window.location.replace(redirectTo);
 }
 
-function isStaffAdminEmail(email) {
-  return String(email || '').trim().toLowerCase() === STAFF_ADMIN_EMAIL;
+function isStaffAdminEmail() {
+  return false;
 }
 
 function isInstallerUser(user) {
@@ -245,8 +250,8 @@ function syncInstallerNav(profile) {
   }
 }
 
-function syncStaffAdminNav(profile) {
-  const isStaff = isStaffAdminEmail(profile?.email);
+async function syncStaffAdminNav(profile) {
+  const isStaff = Boolean(profile) && (await getStaffRole()) === 'admin';
   document.body.dataset.eastcordStaffAdmin = isStaff ? 'true' : 'false';
 
   document.querySelectorAll('.nav-account-dropdown .nav-dropdown-menu').forEach((menu) => {
@@ -2177,7 +2182,6 @@ function bindAuthForms() {
         email: formData.get('Email'),
         password: formData.get('Password'),
       });
-      const email = String(formData.get('Email') || session?.user?.email || '').trim().toLowerCase();
       const role = session?.user?.app_metadata?.role || session?.user?.user_metadata?.role;
       if (role === 'installer') {
         clearStoredAuthRedirect();
@@ -2186,7 +2190,7 @@ function bindAuthForms() {
       }
       const redirectTarget = getRedirectTarget('/account');
       const goingToAccount = redirectTarget === '/account' || redirectTarget === '/account';
-      if (isStaffAdminEmail(email) && goingToAccount) {
+      if ((await getStaffRole()) === 'admin' && goingToAccount) {
         clearStoredAuthRedirect();
         await goToAdminPath('/admin');
         return;
@@ -2629,6 +2633,7 @@ window.EastCordAccount = {
   preserveAuthSwitchLinks,
   getAccessToken,
   isStaffAdminEmail,
+  getStaffRole,
   getCart,
   saveCart,
   loadCustomerCart,

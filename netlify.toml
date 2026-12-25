@@ -185,8 +185,8 @@
 
 [[redirects]]
   from = "/admin-inventory-history.html"
-  to = "/admin/inventory/history"
-  status = 301
+  to = "/.netlify/functions/serve-admin-page?page=history"
+  status = 200
   force = true
 
 
@@ -198,8 +198,8 @@
 
 [[redirects]]
   from = "/admin-phone-appointments.html"
-  to = "/admin/phone-appointments"
-  status = 301
+  to = "/.netlify/functions/serve-admin-page?page=phone"
+  status = 200
   force = true
 
 
@@ -271,8 +271,8 @@
 
 [[redirects]]
   from = "/admin-job-photos.html"
-  to = "/admin/job-photos"
-  status = 301
+  to = "/.netlify/functions/serve-admin-page?page=job-photos"
+  status = 200
   force = true
 
 
@@ -284,8 +284,8 @@
 
 [[redirects]]
   from = "/admin-installers.html"
-  to = "/admin/installers"
-  status = 301
+  to = "/.netlify/functions/serve-admin-page?page=installers"
+  status = 200
   force = true
 
 
@@ -297,8 +297,8 @@
 
 [[redirects]]
   from = "/admin-calendar.html"
-  to = "/admin/calendar"
-  status = 301
+  to = "/.netlify/functions/serve-admin-page?page=calendar"
+  status = 200
   force = true
 
 
@@ -310,8 +310,8 @@
 
 [[redirects]]
   from = "/admin-inventory.html"
-  to = "/admin/inventory"
-  status = 301
+  to = "/.netlify/functions/serve-admin-page?page=inventory"
+  status = 200
   force = true
 
 
@@ -329,8 +329,8 @@
 
 [[redirects]]
   from = "/admin-orders.html"
-  to = "/admin/orders"
-  status = 301
+  to = "/.netlify/functions/serve-admin-page?page=orders"
+  status = 200
   force = true
 
 
@@ -342,8 +342,8 @@
 
 [[redirects]]
   from = "/admin-blog.html"
-  to = "/admin/blog"
-  status = 301
+  to = "/.netlify/functions/serve-admin-page?page=blog"
+  status = 200
   force = true
 
 
@@ -457,8 +457,8 @@
 
 [[redirects]]
   from = "/admin.html"
-  to = "/admin"
-  status = 301
+  to = "/.netlify/functions/serve-admin-page?page=home"
+  status = 200
   force = true
 
 
@@ -559,6 +559,24 @@
   force = true
 
 [[redirects]]
+  from = "/warranty-policy"
+  to = "/warranty-policy/index.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/warranty-policy/"
+  to = "/warranty-policy/index.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/public/docs/eastcord-used-tire-warranty-policy.pdf"
+  to = "/warranty-policy/index.html"
+  status = 200
+  force = true
+
+[[redirects]]
   from = "/tire-season-guide"
   to = "/tire-season-guide/index.html"
   status = 200
@@ -571,32 +589,86 @@
   force = true
 
 [[redirects]]
+  from = "/used-tire-prices"
+  to = "/used-tire-prices/index.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/used-tire-prices/"
+  to = "/used-tire-prices/index.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/service-prices"
+  to = "/service-prices/index.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/service-prices/"
+  to = "/service-prices/index.html"
+  status = 200
+  force = true
+
+[[redirects]]
   from = "/used-tire-buying-guide"
-  to = "/used-tire-buying-guide/index.html"
+  to = "/how-we-inspect-used-tires/index.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/used-tire-buying-guide/"
+  to = "/how-we-inspect-used-tires/index.html"
   status = 200
   force = true
 
 [[redirects]]
   from = "/guides/how-to-read-tire-size"
-  to = "/guides/how-to-read-tire-size/index.html"
+  to = "/tire-size-guide/index.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/guides/how-to-read-tire-size/"
+  to = "/tire-size-guide/index.html"
   status = 200
   force = true
 
 [[redirects]]
   from = "/guides/winter-vs-all-season-tires"
-  to = "/guides/winter-vs-all-season-tires/index.html"
+  to = "/tire-season-guide/index.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/guides/winter-vs-all-season-tires/"
+  to = "/tire-season-guide/index.html"
   status = 200
   force = true
 
 [[redirects]]
   from = "/guides/how-we-inspect-used-tires"
-  to = "/guides/how-we-inspect-used-tires/index.html"
+  to = "/how-we-inspect-used-tires/index.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/guides/how-we-inspect-used-tires/"
+  to = "/how-we-inspect-used-tires/index.html"
   status = 200
   force = true
 
 [[redirects]]
   from = "/guides/used-tire-buying-guide"
-  to = "/guides/used-tire-buying-guide/index.html"
+  to = "/how-we-inspect-used-tires/index.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/guides/used-tire-buying-guide/"
+  to = "/how-we-inspect-used-tires/index.html"
   status = 200
   force = true
 
@@ -640,6 +712,10 @@
 
 [[edge_functions]]
   function = "canonical-redirect"
+  path = "/warranty-policy"
+
+[[edge_functions]]
+  function = "canonical-redirect"
   path = "/tire-season-guide"
 
 [[edge_functions]]
@@ -649,6 +725,14 @@
 [[edge_functions]]
   function = "canonical-redirect"
   path = "/used-tire-buying-guide"
+
+[[edge_functions]]
+  function = "canonical-redirect"
+  path = "/used-tire-prices"
+
+[[edge_functions]]
+  function = "canonical-redirect"
+  path = "/service-prices"
 
 [[edge_functions]]
   function = "canonical-redirect"

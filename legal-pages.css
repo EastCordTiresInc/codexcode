@@ -63,8 +63,22 @@
   line-height: 1.78;
 }
 
-.policy-section p + p {
+.policy-section p + p,
+.policy-section ul + p,
+.policy-section p + ul {
   margin-top: 14px;
+}
+
+.policy-section ul {
+  margin: 0;
+  padding-left: 1.2rem;
+  color: #34363a;
+  font-size: 1rem;
+  line-height: 1.78;
+}
+
+.policy-section li + li {
+  margin-top: 8px;
 }
 
 .policy-contact {

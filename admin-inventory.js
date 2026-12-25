@@ -1,6 +1,4 @@
 (() => {
-  const ADMIN_EMAIL = 'info@eastcordtires.ca';
-
   // Same column order as Sheet1; Save stays first for quick staff edits.
   const SHEET_COLUMNS = [
     { key: '_actions', label: 'Save' },
@@ -93,7 +91,7 @@
     if (els.gate) els.gate.hidden = true;
     if (els.dashboard) els.dashboard.hidden = false;
     if (els.chrome) els.chrome.hidden = false;
-    if (els.staffEmail) els.staffEmail.textContent = email || ADMIN_EMAIL;
+    if (els.staffEmail) els.staffEmail.textContent = email || '';
   }
 
   function setStatus(message, tone = '') {
@@ -733,7 +731,7 @@
 
     const profile = await window.EastCordAccount.getCurrentProfile?.();
     const email = String(profile?.email || '').trim().toLowerCase();
-    const isStaff = window.EastCordAccount.isStaffAdminEmail?.(email) || email === ADMIN_EMAIL;
+    const isStaff = (await window.EastCordAccount.getStaffRole?.()) === 'admin';
     if (!email) {
       showGate('Log in with a staff account to open the admin dashboard.');
       return;

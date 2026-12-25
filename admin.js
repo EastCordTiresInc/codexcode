@@ -1,5 +1,4 @@
 (() => {
-  const ADMIN_EMAIL = 'info@eastcordtires.ca';
   const REFRESH_MS = 15000;
   const DEFAULT_WINDOWS = [
     '8:00 AM - 9:00 AM',
@@ -42,7 +41,7 @@
     modalBody: document.querySelector('[data-appointment-modal-body]'),
   };
 
-  let staffEmail = ADMIN_EMAIL;
+  let staffEmail = '';
   let refreshTimer = null;
   let refreshInFlight = false;
   let timeWindows = DEFAULT_WINDOWS.slice();
@@ -207,7 +206,7 @@
     if (els.gate) els.gate.hidden = true;
     if (els.dashboard) els.dashboard.hidden = false;
     if (els.chrome) els.chrome.hidden = false;
-    if (els.staffEmail) els.staffEmail.textContent = email || ADMIN_EMAIL;
+    if (els.staffEmail) els.staffEmail.textContent = email || '';
   }
 
   function setStatus(message, tone = '') {
@@ -932,7 +931,7 @@
       window.location.replace('/admin/job-photos');
       return;
     }
-    const isStaff = window.EastCordAccount.isStaffAdminEmail?.(email) || email === ADMIN_EMAIL;
+    const isStaff = (await window.EastCordAccount.getStaffRole?.()) === 'admin';
     if (!email) {
       if (isLocalDemoHost()) {
         const initialDate = new URLSearchParams(window.location.search).get('date') || '';

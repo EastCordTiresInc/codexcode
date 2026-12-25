@@ -53,7 +53,6 @@
             </div>
           </div>
           <a href="/appointment">Appointment</a>
-          <a href="/local-installers">Installers</a>
           <a href="/proudly-canadian/">Proudly Canadian</a>
           <a href="/blog/" aria-current="page">Blog</a>
           <a href="/#contact">Contact</a>
@@ -86,18 +85,47 @@
       </section>
       <section class="blog-featured" aria-label="Latest blog article" data-blog-featured>
         <div class="shell">
-          <div class="blog-empty-state">
-            <h2><a href="/blog/tire-pressure-drops-cold-weather/">Tire Pressure Drops in Cold Weather: What Should You Do?</a></h2>
-            <p>Cold weather lowers tire pressure. Here is what to check before you drive.</p>
+          <article class="blog-featured-card">
+            <div>
+              <p class="blog-post-meta"><span>Tire Tips</span><span>November 17, 2026</span></p>
+              <h2 id="blog-featured-title"><a href="/blog/tire-pressure-drops-cold-weather/">Tire Pressure Drops in Cold Weather: What Should You Do?</a></h2>
+              <p>Cold weather can trigger your tire-pressure warning light. Learn why pressure drops, how to check your tires and what Canadian drivers should do before their next drive.</p>
+              <div class="blog-card-footer">
+                <a class="blog-read-link" href="/blog/tire-pressure-drops-cold-weather/">Read Article</a>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+      <section class="blog-list-section" aria-labelledby="blog-list-title" data-blog-list>
+        <div class="shell">
+          <div class="blog-section-heading">
+            <h2 id="blog-list-title">More From EastCord</h2>
+          </div>
+          <div class="blog-card-grid">
+            <article class="blog-card">
+              <div class="blog-card-body">
+                <p class="blog-post-meta"><span>Tire Tips</span><span>November 5, 2026</span></p>
+                <h2><a href="/blog/winter-vs-all-season-vs-all-weather-vs-summer-tires/">Winter vs. All-Season vs. All-Weather vs. Summer Tires: Which Is Right for You?</a></h2>
+                <p>Four tire types. Different strengths. Compare winter, all-season, all-weather and summer tires, and learn how to choose suitable tires for Canada’s changing road conditions.</p>
+                <div class="blog-card-footer">
+                  <a class="blog-read-link" href="/blog/winter-vs-all-season-vs-all-weather-vs-summer-tires/">Read Article</a>
+                </div>
+              </div>
+            </article>
+            <article class="blog-card">
+              <div class="blog-card-body">
+                <p class="blog-post-meta"><span>Tire Tips</span><span>October 25, 2026</span></p>
+                <h2><a href="/blog/how-to-choose-good-used-tires/">How to Choose Good Used Tires</a></h2>
+                <p>Shopping for used tires in Canada? Learn how to check tire size, tread, age, and condition, plus what to confirm before ordering for delivery.</p>
+                <div class="blog-card-footer">
+                  <a class="blog-read-link" href="/blog/how-to-choose-good-used-tires/">Read Article</a>
+                </div>
+              </div>
+            </article>
           </div>
         </div>
       </section>
-      <section class="blog-list-section" aria-labelledby="blog-list-title" data-blog-list hidden></section>
-      <nav class="shell" aria-label="Published articles">
-        <a href="/blog/tire-pressure-drops-cold-weather/">Why tire pressure drops in cold weather</a>
-        <a href="/blog/winter-vs-all-season-vs-all-weather-vs-summer-tires/">Winter, all-season, all-weather, and summer tires</a>
-        <a href="/blog/how-to-choose-good-used-tires/">How to choose good used tires</a>
-      </nav>
       <section class="blog-cta-section" aria-labelledby="blog-cta-title">
         <div class="shell">
           <div class="blog-cta-panel">
@@ -135,11 +163,10 @@
             <a href="/used-tires">Used Tires</a>
             <a href="/new-tires">New Tires</a>
             <a href="/tire-size-guide/">Tire Size Guide</a>
-            <a href="/guides/how-to-read-tire-size/">How to Read a Tire Size</a>
             <a href="/tire-season-guide/">Tire Season Guide</a>
-            <a href="/guides/winter-vs-all-season-tires/">Winter vs All-Season</a>
-            <a href="/used-tire-buying-guide/">Used Tire Buying Guide</a>
-            <a href="/public/docs/eastcord-used-tire-warranty-policy.pdf" target="_blank" rel="noopener noreferrer">Used Tire Warranty</a>
+            <a href="/used-tire-prices/">Used Tire Prices</a>
+            <a href="/service-prices/">Service Prices</a>
+            <a href="/warranty-policy/">Used Tire Warranty</a>
             <a href="/how-we-inspect-used-tires/">How We Inspect Used Tires</a>
             <a href="/proudly-canadian/">Proudly Canadian</a>
             <a href="/appointment">Changeover / Swap Service</a>
@@ -168,15 +195,15 @@
           <span class="footer-legal-separator">|</span>
           <a href="/cookie-policy/">Cookie Policy</a>
           <span class="footer-legal-separator">|</span>
-          <a href="/public/docs/eastcord-used-tire-warranty-policy.pdf" target="_blank" rel="noopener noreferrer">Warranty Policy</a>
+          <a href="/warranty-policy/">Warranty Policy</a>
         </p>
       </div>
     </footer>
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="/auth-config.js?v=3"></script>
-    <script src="/account.js?v=77"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+    <script src="/auth-config.js?v=4" defer></script>
+    <script src="/account.js?v=78" defer></script>
     <script src="/blog-render.js?v=3"></script>
-    <script src="/blog.js?v=7"></script>
+    <script src="/blog.js?v=8"></script>
     <script src="/mobile-menu.js?v=4" defer></script>
   </body>
 </html>

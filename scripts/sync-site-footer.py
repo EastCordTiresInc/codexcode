@@ -28,7 +28,7 @@ FOOTER_HTML = '''<footer class="site-footer">
             <a href="/tire-size-guide">Tire Size Guide</a>
             <a href="/tire-season-guide">Tire Season Guide</a>
             <a href="/used-tire-buying-guide">Used Tire Buying Guide</a>
-            <a href="/public/docs/eastcord-used-tire-warranty-policy.pdf" target="_blank" rel="noopener noreferrer">Used Tire Warranty</a>
+            <a href="/warranty-policy/">Used Tire Warranty</a>
             <a href="/how-we-inspect-used-tires">How We Inspect Used Tires</a>
             <a href="/proudly-canadian">Proudly Canadian</a>
             <a href="/appointment">Changeover / Swap Service</a>
@@ -56,7 +56,7 @@ FOOTER_HTML = '''<footer class="site-footer">
           <span class="footer-legal-separator">|</span>
           <a href="/cookie-policy">Cookie Policy</a>
           <span class="footer-legal-separator">|</span>
-          <a href="/public/docs/eastcord-used-tire-warranty-policy.pdf" target="_blank" rel="noopener noreferrer">Warranty Policy</a>
+          <a href="/warranty-policy/">Warranty Policy</a>
         </p>
       </div>
     </footer>'''

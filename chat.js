@@ -6,7 +6,7 @@ const chatOptions = document.querySelector('[data-chat-options]');
 const inventoryLink = '/used-tires';
 const appointmentLink = '/appointment';
 const onRimGuideLink = '/on-rim-vs-off-rim-tire-changeover/';
-const warrantyLink = 'https://eastcordtires.ca/public/docs/eastcord-used-tire-warranty-policy.pdf';
+const warrantyLink = 'https://eastcordtires.ca/warranty-policy/';
 const inquiryFormName = 'eastcord-inquiry';
 const onRimOffRimAnswer = 'On-rim means your seasonal tires are already mounted on their own rims. Off-rim means you have loose tires that must be mounted onto your existing rims and balanced.';
 
@@ -535,7 +535,7 @@ function renderFooterLegalLinks() {
       <span class="footer-legal-separator">|</span>
       <a href="/cookie-policy/">Cookie Policy</a>
       <span class="footer-legal-separator">|</span>
-      <a href="/public/docs/eastcord-used-tire-warranty-policy.pdf" target="_blank" rel="noopener noreferrer">Warranty Policy</a>
+      <a href="/warranty-policy/">Warranty Policy</a>
     </p>
   `;
 }

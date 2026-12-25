@@ -1,5 +1,4 @@
 (() => {
-  const ADMIN_EMAIL = 'info@eastcordtires.ca';
   const MAX_TIRES = 8;
 
   function tireQuantity(value) {
@@ -199,7 +198,7 @@
     if (els.gate) els.gate.hidden = true;
     if (els.dashboard) els.dashboard.hidden = false;
     if (els.chrome) els.chrome.hidden = false;
-    if (els.staffEmail) els.staffEmail.textContent = email || ADMIN_EMAIL;
+    if (els.staffEmail) els.staffEmail.textContent = email || '';
     document.querySelector('.admin-tabs a[aria-current="page"]')?.scrollIntoView({ inline: 'center', block: 'nearest' });
   }
 
@@ -448,7 +447,8 @@
         : `${count} of ${required.length} ${afterLabel} saved. A before photo is only needed for scratches or visible damage.`;
     }
     const customerEmail = String(appointment.customer_email || '').trim();
-    const canEmailCustomer = customerEmail && customerEmail.toLowerCase() !== 'info@eastcordtires.ca';
+    const signedInEmail = String(els.staffEmail?.textContent || '').trim().toLowerCase();
+    const canEmailCustomer = customerEmail && customerEmail.toLowerCase() !== signedInEmail;
     if (els.destination) {
       if (!requiredComplete(appointment)) {
         els.destination.textContent = required.length === 1

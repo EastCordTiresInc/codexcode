@@ -37,14 +37,18 @@
   function emptyState() {
     return `
       <div class="blog-empty-state">
-        <h2>Helpful tire advice is coming soon.</h2>
-        <p>Check back for tire-care tips, seasonal guidance, and updates from EastCord Tires.</p>
+        <h2>No articles are listed right now.</h2>
+        <p>The published articles are linked below when they are available. You can also shop tires or book an appointment.</p>
         <div class="blog-empty-actions">
           <a class="button button-primary" href="/new-tires">Shop Tires</a>
           <a class="button button-secondary" href="/appointment">Book Appointment</a>
         </div>
       </div>
     `;
+  }
+
+  function hasPublishedArticles(host) {
+    return Boolean(host && host.querySelector('a[href^="/blog/"]'));
   }
 
   function notFoundState() {
@@ -64,7 +68,7 @@
     const host = document.querySelector('[data-blog-featured]');
     if (!host) return;
     if (!post) {
-      host.innerHTML = `<div class="shell">${emptyState()}</div>`;
+      if (!hasPublishedArticles(host)) host.innerHTML = `<div class="shell">${emptyState()}</div>`;
       return;
     }
 
@@ -128,7 +132,9 @@
       renderFeatured(posts[0] || null);
       renderList(posts.slice(1));
     } catch (error) {
-      if (featured) featured.innerHTML = `<div class="shell">${emptyState()}</div>`;
+      if (featured && !hasPublishedArticles(featured)) {
+        featured.innerHTML = `<div class="shell">${emptyState()}</div>`;
+      }
     }
   }
 

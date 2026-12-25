@@ -1,0 +1,213 @@
+{
+  "generatedAt": "2026-12-25T17:17:03.092Z",
+  "lotCount": 933,
+  "rows": [
+    {
+      "rim": 15,
+      "season": "All-season",
+      "lots": 3,
+      "tires": 8,
+      "websiteRate": 30,
+      "minLot": 60,
+      "maxLot": 120
+    },
+    {
+      "rim": 15,
+      "season": "Winter",
+      "lots": 3,
+      "tires": 14,
+      "websiteRate": 30,
+      "minLot": 120,
+      "maxLot": 120
+    },
+    {
+      "rim": 16,
+      "season": "All-season",
+      "lots": 46,
+      "tires": 128,
+      "websiteRate": 35,
+      "minLot": 35,
+      "maxLot": 140
+    },
+    {
+      "rim": 16,
+      "season": "Winter",
+      "lots": 14,
+      "tires": 33,
+      "websiteRate": 35,
+      "minLot": 35,
+      "maxLot": 140
+    },
+    {
+      "rim": 17,
+      "season": "All-season",
+      "lots": 87,
+      "tires": 220,
+      "websiteRate": 45,
+      "minLot": 45,
+      "maxLot": 180
+    },
+    {
+      "rim": 17,
+      "season": "All-weather",
+      "lots": 2,
+      "tires": 3,
+      "websiteRate": 45,
+      "minLot": 45,
+      "maxLot": 90
+    },
+    {
+      "rim": 17,
+      "season": "Summer",
+      "lots": 5,
+      "tires": 10,
+      "websiteRate": 45,
+      "minLot": 90,
+      "maxLot": 90
+    },
+    {
+      "rim": 17,
+      "season": "Winter",
+      "lots": 46,
+      "tires": 111,
+      "websiteRate": 45,
+      "minLot": 45,
+      "maxLot": 180
+    },
+    {
+      "rim": 18,
+      "season": "All-season",
+      "lots": 139,
+      "tires": 302,
+      "websiteRate": 62,
+      "minLot": 62,
+      "maxLot": 248
+    },
+    {
+      "rim": 18,
+      "season": "Summer",
+      "lots": 7,
+      "tires": 13,
+      "websiteRate": 62,
+      "minLot": 62,
+      "maxLot": 186
+    },
+    {
+      "rim": 18,
+      "season": "Winter",
+      "lots": 46,
+      "tires": 102,
+      "websiteRate": 62,
+      "minLot": 62,
+      "maxLot": 248
+    },
+    {
+      "rim": 19,
+      "season": "All-season",
+      "lots": 129,
+      "tires": 283,
+      "websiteRate": 67,
+      "minLot": 67,
+      "maxLot": 268
+    },
+    {
+      "rim": 19,
+      "season": "Summer",
+      "lots": 29,
+      "tires": 47,
+      "websiteRate": 67,
+      "minLot": 67,
+      "maxLot": 268
+    },
+    {
+      "rim": 19,
+      "season": "Winter",
+      "lots": 33,
+      "tires": 61,
+      "websiteRate": 67,
+      "minLot": 67,
+      "maxLot": 268
+    },
+    {
+      "rim": 20,
+      "season": "All-season",
+      "lots": 138,
+      "tires": 292,
+      "websiteRate": 87,
+      "minLot": 87,
+      "maxLot": 348
+    },
+    {
+      "rim": 20,
+      "season": "Summer",
+      "lots": 44,
+      "tires": 80,
+      "websiteRate": 87,
+      "minLot": 87,
+      "maxLot": 348
+    },
+    {
+      "rim": 20,
+      "season": "Winter",
+      "lots": 16,
+      "tires": 34,
+      "websiteRate": 87,
+      "minLot": 87,
+      "maxLot": 348
+    },
+    {
+      "rim": 21,
+      "season": "All-season",
+      "lots": 92,
+      "tires": 165,
+      "websiteRate": 93,
+      "minLot": 93,
+      "maxLot": 372
+    },
+    {
+      "rim": 21,
+      "season": "Summer",
+      "lots": 31,
+      "tires": 44,
+      "websiteRate": 93,
+      "minLot": 93,
+      "maxLot": 279
+    },
+    {
+      "rim": 21,
+      "season": "Winter",
+      "lots": 6,
+      "tires": 12,
+      "websiteRate": 93,
+      "minLot": 93,
+      "maxLot": 186
+    },
+    {
+      "rim": 22,
+      "season": "All-season",
+      "lots": 12,
+      "tires": 30,
+      "websiteRate": 98,
+      "minLot": 98,
+      "maxLot": 392
+    },
+    {
+      "rim": 22,
+      "season": "Summer",
+      "lots": 4,
+      "tires": 10,
+      "websiteRate": 98,
+      "minLot": 98,
+      "maxLot": 392
+    },
+    {
+      "rim": 22,
+      "season": "Winter",
+      "lots": 1,
+      "tires": 2,
+      "websiteRate": 98,
+      "minLot": 98,
+      "maxLot": 98
+    }
+  ]
+}
