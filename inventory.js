@@ -288,15 +288,17 @@ async function loadInventory(options = {}) {
 function normalizeInventoryRow(row) {
   if (!row) return null;
 
-  const brand = stripLeadingCount(row.brand);
+  const rawBrand = stripLeadingCount(row.brand);
+  const brand = rawBrand ? formatBrandLabel(rawBrand) : '';
   const tireSizeRaw = clean(row.tire_size);
   const rimSize = clean(row.rim_size);
   const isFlotation = parseBoolean(row.is_flotation);
   const parsedSize = parseTireSize(tireSizeRaw, rimSize, isFlotation);
+  const flotation = Boolean(parsedSize?.isFlotation || isFlotation);
   const width = parsedSize?.width || clean(row.width) || null;
   const profile = parsedSize?.profile || clean(row.profile) || null;
   const rim = parsedSize?.rim || clean(row.wheel_size) || null;
-  const size = formatTireSizeLabel(tireSizeRaw, { width, profile, rim }, isFlotation) || clean(row.size_label) || tireSizeRaw;
+  const size = formatTireSizeLabel(tireSizeRaw, { width, profile, rim }, flotation) || clean(row.size_label) || tireSizeRaw;
   const season = clean(row.season) || clean(row.type);
   const title = [brand, size].filter(Boolean).join(' ');
   const sellingPrice = parsePrice(row.selling_price);
@@ -316,6 +318,7 @@ function normalizeInventoryRow(row) {
     width,
     profile,
     rim,
+    isFlotation: flotation,
     season,
     seasonKey: normalizeSeason(season),
     loadRating: '',
@@ -353,36 +356,41 @@ function parseTireSize(size, rimSize = '', isFlotation = false) {
   const value = clean(size);
   if (!value) return null;
 
+  const flotationText = value.match(/(\d{2}(?:\.\d+)?)\s*[xX*×]\s*(\d{2}(?:\.\d+)?)\s*[rR]?\s*(\d{2})/);
+  if (flotationText) {
+    return {
+      width: flotationText[1],
+      profile: flotationText[2],
+      rim: flotationText[3],
+      isFlotation: true,
+    };
+  }
+
   const standard = value.match(/(\d{3})\s*[\/-]\s*(\d{2})\s*[rR]?\s*(\d{2})/);
   if (standard) {
     return {
       width: standard[1],
       profile: standard[2],
       rim: standard[3],
+      isFlotation: false,
     };
   }
 
-  const flotationText = value.match(/(\d{2})\s*[xX]\s*(\d{2}(?:\.\d+)?)\s*[rR]?\s*(\d{2})/);
-  if (flotationText) {
-  return {
-      width: flotationText[1],
-      profile: flotationText[2],
-      rim: flotationText[3],
-    };
-  }
-
-  const encodedFlotation = isFlotation ? parseEncodedFlotationDecimal(value, rimSize) : null;
+  const encodedFlotation = (isFlotation || looksLikeEncodedFlotation(value))
+    ? parseEncodedFlotationDecimal(value, rimSize)
+    : null;
   if (encodedFlotation) {
-    return encodedFlotation;
+    return { ...encodedFlotation, isFlotation: true };
   }
 
   const digits = value.replace(/\D/g, '');
 
-  if (isFlotation && digits.length === 8) {
+  if ((isFlotation || looksLikeEncodedFlotationDigits(digits)) && digits.length === 8) {
     return {
       width: digits.slice(0, 2),
       profile: `${digits.slice(2, 4)}.${digits.slice(4, 6)}`,
       rim: normalizeRimSize(rimSize) || digits.slice(6, 8),
+      isFlotation: true,
     };
   }
 
@@ -391,6 +399,7 @@ function parseTireSize(size, rimSize = '', isFlotation = false) {
       width: digits.slice(0, 3),
       profile: digits.slice(3, 5),
       rim: digits.slice(5, 7),
+      isFlotation: false,
     };
   }
 
@@ -400,6 +409,7 @@ function parseTireSize(size, rimSize = '', isFlotation = false) {
       width: digits.slice(0, 2),
       profile: digits.slice(2, 4),
       rim,
+      isFlotation: true,
     };
   }
 
@@ -408,10 +418,23 @@ function parseTireSize(size, rimSize = '', isFlotation = false) {
       width: digits.slice(0, 3),
       profile: digits.slice(3, 5),
       rim,
+      isFlotation: false,
     };
   }
 
   return null;
+}
+
+function looksLikeEncodedFlotation(value) {
+  return looksLikeEncodedFlotationDigits(clean(value).replace(/\D/g, ''));
+}
+
+function looksLikeEncodedFlotationDigits(digits) {
+  if (!/^\d{8}$/.test(digits)) return false;
+  const width = Number(digits.slice(0, 2));
+  const profile = Number(`${digits.slice(2, 4)}.${digits.slice(4, 6)}`);
+  const rim = Number(digits.slice(6, 8));
+  return width >= 26 && width <= 44 && profile >= 8.5 && profile <= 15.5 && rim >= 13 && rim <= 24;
 }
 
 function parseEncodedFlotationDecimal(value, rimSize) {
@@ -644,11 +667,16 @@ function populateSearchOptions() {
   if (!width || !profile || !rim || !brand) return;
 
   const inStock = listingInventory();
-  const widths = uniqueSorted(inStock.map((item) => item.width).filter(Boolean));
+  const metricItems = metricSizeItems(inStock);
+  const widths = uniqueSorted(metricItems.map((item) => item.width).filter(Boolean));
   fillSelect(width, widths, 'Any width');
-  fillSelect(profile, uniqueProfiles('', inStock), 'Any profile');
+  fillSelect(profile, uniqueProfiles('', metricItems), 'Any profile');
   fillSelect(rim, uniqueRims('', '', inStock), 'Any wheel size');
   fillSelect(brand, uniqueSortedText(inStock.map((item) => item.brand).filter(Boolean)), 'Any brand', true);
+}
+
+function metricSizeItems(items) {
+  return items.filter((item) => !item.isFlotation);
 }
 
 function refreshDependentOptions(changedField) {
@@ -656,9 +684,10 @@ function refreshDependentOptions(changedField) {
   if (!width || !profile || !rim) return;
 
   const inStock = listingInventory();
+  const metricItems = metricSizeItems(inStock);
 
   if (changedField === 'width') {
-    fillSelect(profile, uniqueProfiles(width.value, inStock), 'Any profile');
+    fillSelect(profile, uniqueProfiles(width.value, metricItems), 'Any profile');
     fillSelect(rim, uniqueRims(width.value, profile.value, inStock), 'Any wheel size');
     return;
   }
@@ -2626,7 +2655,14 @@ function stripLeadingCount(brand) {
 function formatBrandLabel(brand) {
   const label = stripLeadingCount(brand);
   if (!label) return 'Tire';
-  return label.split('/')[0].trim() || 'Tire';
+  return canonicalUsedTireBrand(label.split('/')[0].trim() || 'Tire');
+}
+
+function canonicalUsedTireBrand(brand) {
+  const key = clean(brand).toLowerCase().replace(/[^a-z0-9]+/g, '');
+  if (key === 'bridgestone' || key === 'bridegstone') return 'Bridgestone';
+  if (key === 'bfgoodrich') return 'BFGoodrich';
+  return clean(brand);
 }
 
 function formatSeasonLabel(season) {

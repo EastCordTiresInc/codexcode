@@ -605,6 +605,13 @@
     border-radius: 16px;
   }
 
+  .alternative-form .alternative-size-group,
+  .alternative-form .calculator-button,
+  .alternative-form .calculator-message,
+  .alternative-form .alternative-intro {
+    padding-right: 68px;
+  }
+
   .alternative-size-table {
     min-width: 840px;
   }

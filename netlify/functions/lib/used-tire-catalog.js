@@ -50,6 +50,14 @@ function stripLeadingCount(brand) {
   return clean(brand).replace(/^\d+\s*/, '').trim();
 }
 
+function canonicalUsedTireBrand(brand) {
+  const label = stripLeadingCount(brand);
+  const key = label.toLowerCase().replace(/[^a-z0-9]+/g, '');
+  if (key === 'bridgestone' || key === 'bridegstone') return 'Bridgestone';
+  if (key === 'bfgoodrich') return 'BFGoodrich';
+  return label;
+}
+
 function normalizeSeason(value) {
   const season = clean(value).toLowerCase();
   if (!season) return '';
@@ -67,7 +75,18 @@ function seasonLabel(seasonKey, rawSeason) {
 }
 
 function parseStandardSize(value) {
-  const match = clean(value).match(/(\d{3})\s*\/\s*(\d{2})\s*R\s*(\d{2})/i);
+  const text = clean(value);
+  const flotation = text.match(/(\d{2}(?:\.\d+)?)\s*[xX*×]\s*(\d{2}(?:\.\d+)?)\s*[rR]?\s*(\d{2})/);
+  if (flotation) {
+    return {
+      width: flotation[1],
+      profile: flotation[2],
+      rim: flotation[3],
+      label: `${flotation[1]}x${flotation[2]}R${flotation[3]}`,
+    };
+  }
+
+  const match = text.match(/(\d{3})\s*\/\s*(\d{2})\s*R\s*(\d{2})/i);
   if (!match) return null;
   return {
     width: match[1],
@@ -108,7 +127,7 @@ function catalogItem(row) {
   const size = parseStandardSize(row.size_label) || parseStandardSize(row.tire_size);
   const label = size?.label || clean(row.size_label) || clean(row.tire_size);
   if (!label) return null;
-  const brand = stripLeadingCount(row.brand) || 'Tire';
+  const brand = canonicalUsedTireBrand(row.brand) || 'Tire';
   const model = clean(row.model);
   const rawSeason = clean(row.season) || clean(row.type);
   const seasonKey = normalizeSeason(rawSeason);

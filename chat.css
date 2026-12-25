@@ -390,9 +390,24 @@
   }
 
   .chat-toggle {
+    width: 52px;
     min-height: 52px;
-    padding: 0 16px;
+    padding: 0;
+    justify-content: center;
+    border-radius: 50%;
     font-size: 0.88rem;
+  }
+
+  .chat-toggle span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
   }
 
   .chat-toggle svg {
